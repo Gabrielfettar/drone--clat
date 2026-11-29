@@ -29,3 +29,12 @@ En développement, les demandes de devis sont écrites dans `.leads/` (aucun e-m
 
 ## Documentation
 `docs/` : architecture, brand-guidelines, market-research, seo-strategy, geo-strategy, content-strategy, components, testing, deployment, pending-information, regulation.
+
+## CRM et dialer
+
+Le dépôt contient aussi deux applications indépendantes, chacune déployée comme un service Railway à part (même projet, *Root Directory* différent) :
+
+- [`crm/`](crm/README.md) : CRM commercial et suivi des chantiers (Next.js + PostgreSQL). Reçoit les demandes de devis du site (`CRM_INBOUND_URL` / `CRM_INBOUND_SECRET`).
+- [`dialer/`](dialer/LISEZ-MOI.md) : dialer parallèle Twilio, relié au CRM.
+
+Le site les ignore (tsconfig, eslint) : son build ne change pas. Pour éviter qu'un push sur le CRM redéploie le site, régler dans Railway les *Watch Paths* du service du site sur `/src/**`, `/public/**` et les fichiers de config racine.

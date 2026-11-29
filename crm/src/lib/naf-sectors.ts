@@ -1,0 +1,108 @@
+// Classification simplifiée des codes NAF (niveau division = 2 premiers chiffres)
+// vers des grands secteurs d’activité métier.
+// Source : nomenclature NAF rév. 2 (INSEE).
+
+export const NAF_SECTORS: Record<string, string> = {
+  "01": "Agriculture, sylviculture, pêche",
+  "02": "Agriculture, sylviculture, pêche",
+  "03": "Agriculture, sylviculture, pêche",
+  "05": "Industries extractives",
+  "06": "Industries extractives",
+  "07": "Industries extractives",
+  "08": "Industries extractives",
+  "09": "Industries extractives",
+  "10": "Industrie manufacturière",
+  "11": "Industrie manufacturière",
+  "12": "Industrie manufacturière",
+  "13": "Industrie manufacturière",
+  "14": "Industrie manufacturière",
+  "15": "Industrie manufacturière",
+  "16": "Industrie manufacturière",
+  "17": "Industrie manufacturière",
+  "18": "Industrie manufacturière",
+  "19": "Industrie manufacturière",
+  "20": "Industrie manufacturière",
+  "21": "Industrie manufacturière",
+  "22": "Industrie manufacturière",
+  "23": "Industrie manufacturière",
+  "24": "Industrie manufacturière",
+  "25": "Industrie manufacturière",
+  "26": "Industrie manufacturière",
+  "27": "Industrie manufacturière",
+  "28": "Industrie manufacturière",
+  "29": "Industrie manufacturière",
+  "30": "Industrie manufacturière",
+  "31": "Industrie manufacturière",
+  "32": "Industrie manufacturière",
+  "33": "Industrie manufacturière",
+  "35": "Énergie, eau, déchets",
+  "36": "Énergie, eau, déchets",
+  "37": "Énergie, eau, déchets",
+  "38": "Énergie, eau, déchets",
+  "39": "Énergie, eau, déchets",
+  "41": "BTP / Construction",
+  "42": "BTP / Construction",
+  "43": "BTP / Construction",
+  "45": "Commerce et réparation automobile",
+  "46": "Commerce de gros",
+  "47": "Commerce de détail",
+  "49": "Transport et logistique",
+  "50": "Transport et logistique",
+  "51": "Transport et logistique",
+  "52": "Transport et logistique",
+  "53": "Transport et logistique",
+  "55": "Hébergement et restauration",
+  "56": "Hébergement et restauration",
+  "58": "Information et communication",
+  "59": "Information et communication",
+  "60": "Information et communication",
+  "61": "Information et communication",
+  "62": "Informatique et services numériques",
+  "63": "Informatique et services numériques",
+  "64": "Activités financières et d’assurance",
+  "65": "Activités financières et d’assurance",
+  "66": "Activités financières et d’assurance",
+  "68": "Immobilier",
+  "69": "Activités scientifiques et techniques",
+  "70": "Activités scientifiques et techniques",
+  "71": "Activités scientifiques et techniques",
+  "72": "Activités scientifiques et techniques",
+  "73": "Publicité et études de marché",
+  "74": "Autres activités spécialisées",
+  "75": "Administration publique",
+  "77": "Activités de location et services aux entreprises",
+  "78": "Ressources humaines et services aux entreprises",
+  "79": "Voyagistes et organisme de réservation",
+  "80": "Sécurité et enquête",
+  "81": "Services aux bâtiments et aménagement paysager",
+  "82": "Services administratifs et de soutien",
+  "84": "Administration publique",
+  "85": "Enseignement",
+  "86": "Santé humaine et action sociale",
+  "87": "Santé humaine et action sociale",
+  "88": "Action sociale et association",
+  "90": "Arts, spectacles et loisirs",
+  "91": "Arts, spectacles et loisirs",
+  "92": "Jeux de hasard et loisirs",
+  "93": "Sports et activités récréatives",
+  "94": "Activités des organisations",
+  "95": "Réparation d’ordinateurs et biens personnels",
+  "96": "Autres services personnels",
+  "97": "Services domestiques",
+  "98": "Services domestiques",
+  "99": "Activités extra-territoriales",
+};
+
+export const SECTOR_OPTIONS: string[] = Array.from(new Set(Object.values(NAF_SECTORS))).sort();
+
+export function nafDivision(code?: string | null): string | null {
+  if (!code) return null;
+  const digits = String(code).replace(/\D/g, "").slice(0, 2);
+  return digits.length === 2 ? digits : null;
+}
+
+export function getNafSector(code?: string | null): string | null {
+  const division = nafDivision(code);
+  if (!division) return null;
+  return NAF_SECTORS[division] ?? "Autre / Non classé";
+}

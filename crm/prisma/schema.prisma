@@ -1,0 +1,904 @@
+// Drone Éclat — CRM commercial (nettoyage de toitures et façades par drone)
+// Prisma schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUTH & USERS
+// ============================================================
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SALES
+  OPERATOR
+  VIEW_ONLY
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  emailVerified  DateTime?
+  image          String?
+  hashedPassword String?
+  role           Role      @default(SALES)
+  title          String?
+  phone          String?
+  isActive       Boolean   @default(true)
+  lastLoginAt    DateTime?
+
+  // Google Calendar / Meet integration
+  googleRefreshToken String?   @db.Text
+  googleAccessToken  String?   @db.Text
+  googleTokenExpiry  DateTime?
+  googleEmail        String?
+  googleScopes       String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+
+  ownedLeads     Lead[]      @relation("LeadOwner")
+  ownedCompanies Company[]   @relation("CompanyOwner")
+  ownedDeals     Deal[]      @relation("DealOwner")
+  activities     Activity[]
+  calls          Call[]
+  ownedTasks     Task[]      @relation("TaskOwner")
+  createdTasks   Task[]      @relation("TaskCreator")
+  campaigns      Campaign[]
+  auditLogs      AuditLog[]
+  appointments     Appointment[]
+  interventions    Intervention[] @relation("InterventionPilot")
+  outreachAccounts OutreachAccount[]
+  leadFollowUps    LeadFollowUp[]
+  sequences        Sequence[]
+  warmupMessages   WarmupMessage[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ============================================================
+// PROSPECTS & CLIENTS
+// ============================================================
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  REPLIED
+  INTERESTED
+  BOOKED_CALL
+  NEGOTIATION
+  WON
+  LOST
+  INACTIVE
+}
+
+enum ClientType {
+  PARTICULIER
+  ENTREPRISE
+  SYNDIC_COPRO
+  BAILLEUR
+  COLLECTIVITE
+  AGRICOLE
+  PATRIMOINE
+  PARTENAIRE // couvreur, agent immobilier, diagnostiqueur… (apporteur d'affaires)
+  AUTRE
+}
+
+enum AcquisitionSource {
+  COMPANY_DATABASE
+  LINKEDIN
+  COLD_OUTREACH
+  REFERRAL
+  WEBSITE
+  EVENT
+  PARTNER
+  INBOUND
+  IMPORT
+  MANUAL
+  DIALER
+  PHONE_INBOUND
+  FLYER
+  GOOGLE
+  OTHER
+}
+
+model Lead {
+  id          String      @id @default(cuid())
+  firstName   String
+  lastName    String
+  title       String?     // M., Mme
+  email       String?
+  phone       String?
+  specialty    String?
+  clientType   ClientType  @default(PARTICULIER)
+  hospital     String?
+  staffCount   Int?
+  siren         String?
+  siret         String?
+  streetAddress String?
+  companyName   String?
+  legalForm     String?
+  industry      String?
+  naf           String?
+  postalCode    String?
+  employeeRange String?
+  linkedinUrl   String?
+  linkedinCheckedAt DateTime? // profile search ran (found or not) — avoids re-querying
+  website       String?
+  jobTitle      String?
+
+  city    String?
+  region  String?
+  country String? @default("France")
+
+  // Bien à traiter (rempli par le formulaire du site, le dialer ou à la main)
+  quoteRef     String?   @unique // référence de la demande du site (DE-AAAAMMJJ-XXXX)
+  building     String?   // Maison individuelle, Immeuble, Bâtiment professionnel…
+  services     String[]  @default([]) // Démoussage toiture, Façade, Bardage, Panneaux solaires…
+  surfaceM2    Int?
+  material     String?   // Tuile terre cuite, Ardoise, Fibrociment…
+  height       String?
+  condition    String?
+  access       String?
+  photosUrl    String?
+  latitude     Float?
+  longitude    Float?
+  distanceKm   Int?      // depuis la base (Compiègne)
+
+  status     LeadStatus        @default(NEW)
+  source     AcquisitionSource @default(MANUAL)
+  score      Int               @default(50) // 0–100 quality
+  responsivenessScore Int      @default(50) // 0–100
+  tags       String[]          @default([])
+  notes      String?           @db.Text
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  ownerId   String?
+  owner     User?    @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  lastContactAt DateTime?
+  nextFollowUpAt DateTime?
+
+  activities          Activity[]
+  calls               Call[]
+  deals               Deal[]
+  tasks               Task[]
+  appointments        Appointment[]
+  campaignMemberships CampaignMember[]
+  sequenceEnrollments SequenceEnrollment[]
+  inboxMessages       InboxMessage[]
+  leadFollowUps       LeadFollowUp[]
+  interventions       Intervention[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([clientType])
+  @@index([postalCode])
+  @@index([ownerId])
+  @@index([region])
+  @@index([score])
+}
+
+model Company {
+  id          String  @id @default(cuid())
+  name        String
+  siren       String?
+  siret       String?
+  streetAddress String?
+  legalForm   String?
+  postalCode  String?
+  domain      String?
+  industry    String?
+  sector      String?
+  naf         String?
+  nafSector   String?
+  size        String?
+  website     String?
+  linkedinUrl String?
+  description String? @db.Text
+  city        String?
+  region      String?
+  country     String? @default("France")
+  acquisitionPotential Int @default(50)
+  estimatedBudget      Int?
+  tags        String[] @default([])
+  pappers     Json?     // company record from the Pappers API (activity, workforce, collective agreement…)
+  pappersAt   DateTime?
+
+  ownerId String?
+  owner   User?   @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  leads      Lead[]
+  deals      Deal[]
+  activities Activity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([sector])
+  @@index([naf])
+  @@index([nafSector])
+}
+
+// ============================================================
+// SALES PIPELINE
+// ============================================================
+
+enum DealStage {
+  DISCOVERY
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+model Deal {
+  id              String    @id @default(cuid())
+  title           String
+  stage           DealStage @default(DISCOVERY)
+  value           Int       @default(0) // EUR
+  probability     Int       @default(20) // 0–100
+  expectedCloseAt DateTime?
+  color           String?
+  position        Int       @default(0) // for kanban ordering inside a stage
+
+  services        String[]  @default([])
+  surfaceM2       Int?
+  quoteNumber     String?   // n° du devis émis
+  quoteSentAt     DateTime?
+  signedAt        DateTime?
+  lostReason      String?
+
+  leadId    String?
+  lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  ownerId String?
+  owner   User?   @relation("DealOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  activities    Activity[]
+  tasks         Task[]
+  interventions Intervention[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([stage])
+  @@index([ownerId])
+}
+
+// ============================================================
+// ACTIVITIES, CALLS, TASKS
+// ============================================================
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+  STATUS_CHANGE
+  DEAL_STAGE_CHANGE
+  TASK_COMPLETED
+  CAMPAIGN_SENT
+  CAMPAIGN_REPLY
+  SYSTEM
+}
+
+model Activity {
+  id          String       @id @default(cuid())
+  type        ActivityType
+  title       String
+  description String?      @db.Text
+  metadata    Json?
+
+  leadId    String?
+  lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  dealId    String?
+  deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+  @@index([companyId])
+  @@index([dealId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+enum CallOutcome {
+  CONNECTED
+  VOICEMAIL
+  NO_ANSWER
+  BUSY
+  WRONG_NUMBER
+  NOT_INTERESTED
+  INTERESTED
+  CALLBACK_SCHEDULED
+  MEETING_BOOKED
+}
+
+model Call {
+  id      String @id @default(cuid())
+  leadId  String
+  lead    Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId  String?
+  user    User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  outcome  CallOutcome @default(NO_ANSWER)
+  duration Int         @default(0) // seconds
+  notes    String?     @db.Text
+  priority Int         @default(3) // 1–5
+
+  source       String?  // null = logged in the CRM, "flunter" = imported
+  externalId   String?  @unique
+  outcomeLabel String?
+  isIncoming   Boolean  @default(false)
+  transcript   String?  @db.Text
+  summary      String?  @db.Text
+  recordingUrl String?
+  driveFileId  String? // call report archived in the linked Drive folder
+
+  scheduledAt DateTime?
+  endedAt     DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+  @@index([userId])
+  @@index([outcome])
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELED
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String?      @db.Text
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  dueAt       DateTime?
+  completedAt DateTime?
+  externalId  String?      @unique // e.g. "flunter:<uuid>"
+
+  leadId String?
+  lead   Lead?  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dealId String?
+  deal   Deal?  @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  ownerId   String?
+  owner     User?   @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  creatorId String?
+  creator   User?   @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([dueAt])
+  @@index([ownerId])
+}
+
+// ============================================================
+// CAMPAIGNS
+// ============================================================
+
+enum CampaignChannel {
+  EMAIL
+  LINKEDIN
+  SMS
+  MULTI
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+model Campaign {
+  id          String          @id @default(cuid())
+  name        String
+  description String?         @db.Text
+  channel     CampaignChannel @default(EMAIL)
+  status      CampaignStatus  @default(DRAFT)
+  subject     String?
+  body        String?         @db.Text
+  fromName    String?
+  fromEmail   String?
+
+  targetSpecialty    String?
+  targetRegion       String?
+  targetClientType   ClientType?
+
+  sentCount          Int @default(0)
+  deliveredCount     Int @default(0)
+  openCount          Int @default(0)
+  replyCount         Int @default(0)
+  positiveReplyCount Int @default(0)
+  bounceCount        Int @default(0)
+  meetingsBooked     Int @default(0)
+
+  ownerId String?
+  owner   User?   @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  members CampaignMember[]
+
+  startedAt DateTime?
+  endedAt   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status])
+}
+
+enum CampaignMemberStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  REPLIED
+  BOUNCED
+  POSITIVE_REPLY
+  MEETING_BOOKED
+  UNSUBSCRIBED
+}
+
+model CampaignMember {
+  id         String               @id @default(cuid())
+  campaignId String
+  leadId     String
+  status     CampaignMemberStatus @default(PENDING)
+  sentAt     DateTime?
+  openedAt   DateTime?
+  repliedAt  DateTime?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, leadId])
+  @@index([status])
+}
+
+// ============================================================
+// APPOINTMENTS (Google Meet bookings)
+// ============================================================
+
+enum AppointmentStatus {
+  SCHEDULED
+  CANCELED
+  COMPLETED
+  NO_SHOW
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  title       String
+  description String?           @db.Text
+  startsAt    DateTime
+  durationMin Int               @default(30)
+  status      AppointmentStatus @default(SCHEDULED)
+
+  googleEventId    String?
+  googleMeetLink   String?
+  googleCalendarId String?
+
+  // reminder tracking
+  reminder24hSentAt DateTime?
+  reminder30mSentAt DateTime?
+
+  // Google Meet artifacts (Gemini "Take notes for me" + transcript), fetched after the meeting
+  meetNotes        String?   @db.Text
+  meetTranscript   String?   @db.Text
+  meetSyncedAt     DateTime?
+  meetSyncAttempts Int       @default(0)
+
+  leadId String?
+  lead   Lead?  @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  userId String?
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  attendeeEmail String?
+  attendeeName  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+  @@index([leadId])
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================================
+// AUDIT LOG
+// ============================================================
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([entityType])
+  @@index([createdAt])
+}
+
+
+
+
+
+// ============================================================
+// SEQUENCES MULTI-CANAL
+// ============================================================
+
+enum OutreachChannel {
+  EMAIL
+  LINKEDIN
+  CALL
+}
+
+model OutreachAccount {
+  id          String          @id @default(cuid())
+  ownerId     String
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  name        String
+  channel     OutreachChannel
+  kind        String          @default("OUTREACH") // OUTREACH (cold prospecting) | TEAM (client/relation mail)
+  provider    String          // smtp, linkedin-manual
+  config      Json            // credentials / settings
+  warmupMode  Boolean         @default(true)
+  dailyQuota        Int             @default(10)
+  sentToday         Int             @default(0)
+  sentResetAt       DateTime?
+  nextCampaignAt    DateTime?
+  warmupStartedAt   DateTime?
+  warmupSentToday   Int             @default(0)
+  warmupSentResetAt DateTime?
+  isDefault         Boolean         @default(false)
+  active      Boolean         @default(true)
+  smtpStatus        String?         // OK, ERROR
+  smtpError         String?
+  smtpCheckedAt     DateTime?
+  imapStatus        String?         // OK, ERROR
+  imapError         String?
+  imapCheckedAt     DateTime?
+  imapUidValidity   String?
+  imapLastUid       Int?
+  lastSyncAt        DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  messages    OutreachMessage[]
+  sequences   Sequence[]
+  inboxMessages InboxMessage[]
+  leadFollowUps LeadFollowUp[]
+
+  @@index([ownerId, channel, active])
+}
+
+model InboxMessage {
+  id         String          @id @default(cuid())
+  accountId  String
+  account    OutreachAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  ownerId    String
+  direction  String          @default("IN") // IN, OUT
+  uid        Int?
+  messageId  String?
+  inReplyTo  String?
+  fromName   String?
+  fromEmail  String
+  toEmail    String?
+  subject    String
+  text       String?         @db.Text
+  snippet    String?
+  receivedAt DateTime
+  isWarmup   Boolean         @default(false)
+  isAutomated Boolean        @default(false)
+  deliverySignals Json?
+  deliveryCheckedAt DateTime?
+  read       Boolean         @default(false)
+  attachmentsCheckedAt DateTime? // source IMAP déjà relue pour récupérer les PJ
+  draft      String?         @db.Text // AI-prepared reply
+  draftAction String?        // REPLY | RDV | PROPOSAL | INFO
+  draftedAt  DateTime?
+  agentPlan  Json?           // admin agent output: attachments, human actions, follow-up, case update
+  leadId     String?
+  lead       Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  attachments MailAttachment[]
+  createdAt  DateTime        @default(now())
+
+  @@unique([accountId, uid])
+  @@index([ownerId, receivedAt])
+  @@index([leadId])
+}
+
+// A follow-up email a user schedules on a specific lead: drafted by AI, reviewed,
+// then sent at the chosen time by the scheduler — nothing fires unconfigured.
+model LeadFollowUp {
+  id          String          @id @default(cuid())
+  ownerId     String
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  leadId      String
+  lead        Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  accountId   String
+  account     OutreachAccount @relation(fields: [accountId], references: [id])
+  toEmail     String
+  subject     String
+  body        String          @db.Text
+  scheduledAt DateTime
+  status      String          @default("SCHEDULED") // SCHEDULED | SENT | CANCELLED | FAILED
+  sentAt      DateTime?
+  messageId   String?
+  error       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([status, scheduledAt])
+  @@index([leadId])
+}
+
+// Files received by email on TEAM mailboxes (attestations, devis signés…), reusable as attachments
+model MailAttachment {
+  id          String       @id @default(cuid())
+  messageId   String
+  message     InboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  filename    String
+  contentType String
+  size        Int
+  content     Bytes
+  createdAt   DateTime     @default(now())
+
+  @@index([messageId])
+}
+
+
+model Sequence {
+  id          String              @id @default(cuid())
+  ownerId     String
+  owner       User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  name        String
+  description String?
+  status      String              @default("ACTIVE") // ACTIVE, PAUSED, ARCHIVED
+  kind        String              @default("PROSPECTING") // PROSPECTING (cold), FOLLOW_UP (after a meeting/call)
+  steps       Json
+  presentation Json?
+  approvedAt  DateTime?
+  approvedHash String?
+  testedAt    DateTime?
+  testedHash  String?
+  dailyLimit  Int?                // max sends per day for this sequence
+  startAt     DateTime?
+  senderAccountIds String[]       @default([]) // mailboxes used in rotation
+  accountId   String?             // default OutreachAccount for this sequence
+  account     OutreachAccount?    @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  enrollments SequenceEnrollment[]
+
+  @@index([ownerId, status])
+}
+
+model SequenceEnrollment {
+  id               String             @id @default(cuid())
+  sequenceId       String
+  sequence         Sequence           @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  leadId           String
+  lead             Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  ownerId          String
+  status           String             @default("ACTIVE") // ACTIVE, PAUSED, COMPLETED, REPLIED, OPTED_OUT, BOUNCED
+  currentStep      Int                @default(0)
+  scheduledAt      DateTime?
+  channelOverrides Json?              // { "0": "LINKEDIN" }
+  customSteps      Json?              // { "0": { "subject": "...", "body": "..." } } personalised content (e.g. AI proposal)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  messages         OutreachMessage[]
+
+  @@unique([sequenceId, leadId])
+  @@index([ownerId, status, scheduledAt])
+  @@index([leadId])
+}
+
+model OutreachMessage {
+  id             String               @id @default(cuid())
+  enrollmentId   String
+  enrollment     SequenceEnrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  accountId      String?
+  account        OutreachAccount?     @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  stepIndex      Int
+  channel        OutreachChannel
+  subject        String?
+  body           String               @db.Text
+  status         String               @default("PENDING") // PENDING, SENT, DELIVERED, REPLIED, BOUNCED, FAILED, SKIPPED
+  externalId     String?
+  error          String?
+  sentAt         DateTime?
+  recipientEmail String?
+  trackingEnabled Boolean             @default(false)
+  openedAt       DateTime?
+  openCandidateAt DateTime?
+  automatedOpenAt DateTime?
+  deliveredAt    DateTime?
+  bouncedAt      DateTime?
+  deferredAt     DateTime?
+  repliedAt      DateTime?
+  replyEvidence  String?
+  createdAt      DateTime             @default(now())
+
+  @@index([enrollmentId, stepIndex])
+  @@index([accountId, externalId])
+  @@index([status, createdAt])
+}
+
+model WarmupMessage {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromAccountId String?
+  toAccountId   String?
+  fromEmail     String
+  toEmail       String
+  subject       String
+  messageId     String?
+  inReplyTo     String?
+  direction     String    // OUTBOUND, REPLY
+  depth         Int       @default(0)   // 0 = new conversation, 1+ = reply
+  landedIn      String?   // INBOX, SPAM, MISSING (seen from the recipient mailbox)
+  processedAt   DateTime?
+  replyDueAt    DateTime?
+  repliedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([toEmail, createdAt])
+  @@index([direction, createdAt])
+  @@index([toAccountId, processedAt])
+  @@index([fromAccountId, createdAt])
+  @@index([messageId])
+}
+
+// Sync cursors, last run and statistics of external integrations (Flunter, Google Drive…).
+model IntegrationState {
+  id        String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+// Lease preventing two app instances from running the outreach scheduler at the same time.
+model SchedulerLease {
+  id          String   @id
+  lockedUntil DateTime
+  lastRunAt   DateTime?
+  lastResult  Json?
+}
+
+
+// ============================================================
+// CHANTIERS (interventions drone)
+// ============================================================
+
+enum InterventionStatus {
+  TO_SCHEDULE   // devis signé, date à fixer
+  SCHEDULED     // date fixée
+  WEATHER_HOLD  // reportée (vent, pluie, gel)
+  IN_PROGRESS
+  DONE
+  INVOICED
+  PAID
+  CANCELED
+}
+
+model Intervention {
+  id          String             @id @default(cuid())
+  number      Int                @unique @default(autoincrement())
+  title       String
+  status      InterventionStatus @default(TO_SCHEDULE)
+  services    String[]           @default([])
+  surfaceM2   Int?
+  address     String?
+  postalCode  String?
+  city        String?
+  scheduledAt DateTime?
+  durationMin Int                @default(240)
+  doneAt      DateTime?
+  amountHt    Int?               // € HT
+  vatRate     Float              @default(10) // 10 % travaux logement > 2 ans, 20 % sinon
+  invoiceRef  String?
+  // Préparation du vol
+  flightZone   String?           // zone hors agglo / agglo / CTR… (à vérifier sur Géoportail)
+  authorization String?          // déclaration / autorisation préfectorale, accord mairie…
+  products     String?           // produit(s) utilisé(s), dosage
+  weatherNote  String?
+  beforePhotosUrl String?
+  afterPhotosUrl  String?
+  notes       String?            @db.Text
+
+  leadId  String?
+  lead    Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  dealId  String?
+  deal    Deal?   @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  pilotId String?
+  pilot   User?   @relation("InterventionPilot", fields: [pilotId], references: [id], onDelete: SetNull)
+
+  googleEventId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([leadId])
+}
