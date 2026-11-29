@@ -49,6 +49,21 @@ async function toSheet(l: Lead, id: string, notes: string[], files: CheckedFile[
   return true;
 }
 
+/** CRM Drone Éclat (dossier crm/ du dépôt) : la demande arrive directement sur la fiche prospect. */
+async function toCrm(l: Lead, id: string, notes: string[]) {
+  const url = process.env.CRM_INBOUND_URL, secret = process.env.CRM_INBOUND_SECRET;
+  if (!url || !secret) return false;
+  const { consent: _c, ...fields } = l; void _c;
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-inbound-secret': secret },
+    body: JSON.stringify({ lead: { ...fields, ref: id, receivedAt: new Date().toISOString(), clientType: clientType(l), priority: priority(l), notes } }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!r.ok) throw new Error(`crm ${r.status}`);
+  return true;
+}
+
 async function toEmail(l: Lead, id: string, notes: string[], files: CheckedFile[]) {
   const key = process.env.RESEND_API_KEY, to = process.env.LEAD_TO_EMAIL, from = process.env.LEAD_FROM_EMAIL;
   if (!key || !to || !from) return false;
@@ -70,9 +85,10 @@ async function toEmail(l: Lead, id: string, notes: string[], files: CheckedFile[
 /** Envoie la demande vers chaque canal configuré. Succès si au moins un canal l'a reçue. */
 async function deliver(l: Lead, id: string, files: CheckedFile[]) {
   const notes = preliminaryNotes(l);
-  const results = await Promise.allSettled([toSheet(l, id, notes, files), toEmail(l, id, notes, files)]);
-  const via = (['sheet', 'email'] as const).filter((_, k) => results[k].status === 'fulfilled' && (results[k] as PromiseFulfilledResult<boolean>).value);
-  results.forEach((r, k) => { if (r.status === 'rejected') console.error(`[devis] ${id} canal ${k ? 'email' : 'sheet'} en échec: ${(r.reason as Error).message}`); });
+  const channels = ['sheet', 'email', 'crm'] as const;
+  const results = await Promise.allSettled([toSheet(l, id, notes, files), toEmail(l, id, notes, files), toCrm(l, id, notes)]);
+  const via = channels.filter((_, k) => results[k].status === 'fulfilled' && (results[k] as PromiseFulfilledResult<boolean>).value);
+  results.forEach((r, k) => { if (r.status === 'rejected') console.error(`[devis] ${id} canal ${channels[k]} en échec: ${(r.reason as Error).message}`); });
   if (via.length) return via.join('+');
   if (process.env.NODE_ENV !== 'production' || process.env.LEAD_LOCAL_SINK === '1') {
     // Développement : la demande est enregistrée localement pour pouvoir tester le parcours de bout en bout.

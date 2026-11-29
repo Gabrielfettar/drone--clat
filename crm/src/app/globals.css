@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Drone Éclat — thème clair : marine #0A1F37 et bleu #0091EB */
+    --background: 210 33% 98%;
+    --foreground: 212 69% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 212 69% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 212 69% 13%;
+    --primary: 203 100% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 30% 94%;
+    --secondary-foreground: 212 69% 13%;
+    --muted: 210 25% 94%;
+    --muted-foreground: 213 22% 36%;
+    --accent: 203 100% 46%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 78% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 212 25% 89%;
+    --input: 212 25% 86%;
+    --ring: 203 100% 46%;
+    --radius: 1rem;
+  }
+
+  .dark {
+    --background: 210 33% 98%;
+    --foreground: 212 69% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 212 69% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 212 69% 13%;
+    --primary: 203 100% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 30% 94%;
+    --secondary-foreground: 212 69% 13%;
+    --muted: 210 25% 94%;
+    --muted-foreground: 213 22% 36%;
+    --accent: 203 100% 46%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 78% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 212 25% 89%;
+    --input: 212 25% 86%;
+    --ring: 203 100% 46%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html, body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,145,235,0.12), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 100% 110%, rgba(10,31,55,0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3 {
+    @apply font-display font-bold tracking-tight;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-braise ring-offset-2 ring-offset-background;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.35);
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-card/60 backdrop-blur-xl border border-black/5;
+  }
+  .glass-strong {
+    @apply bg-card/80 backdrop-blur-2xl border border-black/10;
+  }
+  .gold-text {
+    @apply bg-gold-gradient bg-clip-text text-transparent;
+  }
+  .ring-gold {
+    @apply ring-1 ring-gold-500/30;
+  }
+  .card-elevated {
+    @apply rounded-xl border border-black/5 bg-card/60 backdrop-blur-xl shadow-elevated;
+  }
+  .stat-card {
+    @apply relative overflow-hidden rounded-xl border border-black/5 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl p-5 shadow-elevated;
+  }
+  .stat-card::before {
+    content: "";
+    @apply absolute -top-px left-6 right-6 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent;
+  }
+  .divider-soft {
+    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
+    height: 1px;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px; height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-black/10 rounded-full;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-black/20;
+  }
+  .shimmer {
+    position: relative; overflow: hidden;
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 2.5s infinite;
+  }
+}
+
+/* React-style data grid sleekness */
+table.crm-table th {
+  @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground;
+}
+table.crm-table tr {
+  @apply transition-colors;
+}
+table.crm-table tbody tr:hover {
+  background: hsl(var(--secondary) / 0.5);
+}

@@ -1,4 +1,4 @@
 import { FlatCompat } from '@eslint/eslintrc';
 const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
-const config = [...compat.extends('next/core-web-vitals', 'next/typescript'), { ignores: ['.next/**', 'tests/**', 'scripts/**', 'next-env.d.ts'] }];
+const config = [...compat.extends('next/core-web-vitals', 'next/typescript'), { ignores: ['crm/**', 'dialer/**', '.next/**', 'tests/**', 'scripts/**', 'next-env.d.ts'] }];
 export default config;

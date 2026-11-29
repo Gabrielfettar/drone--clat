@@ -1,0 +1,21 @@
+{
+  "name": "dialer-drone-eclat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dialer parallèle Drone Éclat (Twilio) – 3 lignes, premier humain qui décroche",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/simulation.js",
+    "demo": "node test/demo.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@twilio/voice-sdk": "^2.12.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "twilio": "^5.3.0"
+  }
+}
