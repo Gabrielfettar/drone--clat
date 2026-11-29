@@ -20,6 +20,7 @@ enum Role {
   SALES
   OPERATOR
   VIEW_ONLY
+  FIELD // pilote / équipe terrain / prestataire : accès limité à « Mes chantiers »
 }
 
 model User {
@@ -34,6 +35,17 @@ model User {
   phone          String?
   isActive       Boolean   @default(true)
   lastLoginAt    DateTime?
+
+  // Profil terrain (pilotes, équipes de nettoyage, prestataires)
+  isContractor      Boolean  @default(false) // prestataire externe (sinon salarié)
+  contractorCompany String?  // raison sociale du prestataire
+  siret             String?
+  baseCity          String?  // ville de départ, pour proposer le plus proche
+  baseLat           Float?
+  baseLng           Float?
+  skills            String[] @default([]) // prestations maîtrisées
+  equipment         String?  @db.Text     // drones, matériel, assurances, n° télépilote…
+  fieldNotes        String?  @db.Text     // notes internes (non visibles par l'intéressé)
 
   // Google Calendar / Meet integration
   googleRefreshToken String?   @db.Text
@@ -59,6 +71,7 @@ model User {
   auditLogs      AuditLog[]
   appointments     Appointment[]
   interventions    Intervention[] @relation("InterventionPilot")
+  crewInterventions Intervention[] @relation("InterventionCrew")
   outreachAccounts OutreachAccount[]
   leadFollowUps    LeadFollowUp[]
   sequences        Sequence[]
@@ -892,6 +905,10 @@ model Intervention {
   deal    Deal?   @relation(fields: [dealId], references: [id], onDelete: SetNull)
   pilotId String?
   pilot   User?   @relation("InterventionPilot", fields: [pilotId], references: [id], onDelete: SetNull)
+  crew    User[]  @relation("InterventionCrew") // équipiers en plus du responsable
+  startedAt   DateTime?
+  fieldReport String?  @db.Text // compte rendu saisi par l'équipe sur place
+  googleEventOwnerId String? // compte Google dont l'agenda porte l'événement
 
   googleEventId String?
 

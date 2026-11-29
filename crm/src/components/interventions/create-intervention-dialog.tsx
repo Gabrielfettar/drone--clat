@@ -12,11 +12,6 @@ export function CreateInterventionDialog({ leadId, dealId, defaults }: {
   defaults: { title: string; services: string[]; surfaceM2: number | null; address: string; postalCode: string; city: string; amountHt: number | null };
 }) {
   const [open, setOpen] = React.useState(false);
-  const [pilots, setPilots] = React.useState<{ id: string; name: string | null }[]>([]);
-  React.useEffect(() => {
-    if (!open) return;
-    fetch("/api/users?pilots=1").then((r) => (r.ok ? r.json() : [])).then((u) => setPilots(Array.isArray(u) ? u : u.users ?? [])).catch(() => setPilots([]));
-  }, [open]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -25,9 +20,9 @@ export function CreateInterventionDialog({ leadId, dealId, defaults }: {
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Nouveau chantier</DialogTitle>
-          <DialogDescription>À créer quand le devis est signé. L’opportunité passe en « Signé » et le chantier s’inscrit dans l’agenda Google du pilote s’il l’a connecté.</DialogDescription>
+          <DialogDescription>À créer quand le devis est signé. L’opportunité passe en « Signé ». Le responsable et les équipiers retrouvent le chantier dans leur espace et reçoivent une invitation d’agenda si Google est connecté.</DialogDescription>
         </DialogHeader>
-        <InterventionForm leadId={leadId} dealId={dealId} pilots={pilots} onDone={() => setOpen(false)}
+        <InterventionForm leadId={leadId} dealId={dealId} onDone={() => setOpen(false)}
           initial={{ ...emptyIntervention, ...defaults, amountHt: defaults.amountHt || null }} />
       </DialogContent>
     </Dialog>

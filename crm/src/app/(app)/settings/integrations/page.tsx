@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { aiConfigured, aiModel } from "@/lib/ai";
 import { GOOGLE_SCOPES, hasGoogleScope } from "@/lib/google";
 import { dialerSecret, dialerUrl } from "@/lib/dialer-link";
+import { pricingGrid } from "@/lib/deal-value";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Role } from "@prisma/client";
@@ -31,6 +32,7 @@ export default async function IntegrationsPage() {
   const googleOk = Boolean(me?.googleRefreshToken) && hasGoogleScope(me?.googleScopes, GOOGLE_SCOPES.drive);
   const dialerOk = Boolean(dialerSecret() && dialerUrl());
   const prices = ["PRICE_M2_ROOF", "PRICE_M2_FACADE", "PRICE_M2_CLADDING", "PRICE_M2_SOLAR"].filter(env);
+  const grid = pricingGrid();
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -80,7 +82,8 @@ export default async function IntegrationsPage() {
           <CardDescription>Estimation interne « surface × tarif au m² » pour donner une valeur aux opportunités avant le devis. Rien n’est affiché au client.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Status ok={prices.length > 0}>{prices.length ? `Tarifs réglés : ${prices.join(", ")}` : "Aucun tarif au m² réglé : les opportunités restent « à chiffrer » (PRICE_M2_ROOF, PRICE_M2_FACADE, PRICE_M2_CLADDING, PRICE_M2_SOLAR, PRICE_MINIMUM)."}</Status>
+          <Status ok={grid.smallRate > 0 || grid.largeRate > 0 || prices.length > 0}>{grid.smallRate > 0 || grid.largeRate > 0 ? `Grille : ${grid.smallRate} € HT le m² sous ${grid.largeFromM2} m², ${grid.largeRate} € à partir de ${grid.largeFromM2} m²${grid.minimum ? `, minimum ${grid.minimum} € par devis` : ""}.` : "Grille non réglée : les opportunités restent « à chiffrer »."}</Status>
+          <p className="mt-2 text-xs text-muted-foreground">Modifiable dans les variables Railway : PRICE_M2_SMALL, PRICE_M2_LARGE, PRICE_LARGE_FROM_M2, PRICE_MINIMUM.{prices.length ? ` Tarifs propres à une prestation : ${prices.join(", ")}.` : " Un tarif par prestation est possible avec PRICE_M2_ROOF, PRICE_M2_FACADE, PRICE_M2_CLADDING, PRICE_M2_SOLAR."}</p>
         </CardContent>
       </Card>
 

@@ -2,7 +2,9 @@ import type { Role } from "@prisma/client";
 
 /**
  * Permission system for the Drone Éclat CRM.
- * OPERATOR = pilote / technicien : voit le planning des chantiers et les met à jour.
+ * OPERATOR = technicien avec accès au CRM (planning, fiches).
+ * FIELD = pilote, équipe terrain ou prestataire : n'a accès qu'à « Mes chantiers »
+ * (ses chantiers, horaires, adresses) — voir src/middleware.ts et /mes-chantiers.
  * Granular capabilities mapped to roles.
  */
 export const PERMISSIONS = {
@@ -56,6 +58,8 @@ export const PERMISSIONS = {
   "intervention.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
   "intervention.write": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "intervention.delete": ["SUPER_ADMIN", "ADMIN"],
+  "intervention.self": ["FIELD", "OPERATOR", "SUPER_ADMIN", "ADMIN"],
+  "team.manage": ["SUPER_ADMIN", "ADMIN"],
   "audit.read": ["SUPER_ADMIN", "ADMIN"],
 } as const satisfies Record<string, Role[]>;
 
@@ -76,8 +80,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
   SALES: "Commercial",
-  OPERATOR: "Pilote / technicien",
+  OPERATOR: "Technicien (accès CRM)",
   VIEW_ONLY: "Lecture seule",
+  FIELD: "Équipe terrain",
 };
 
 export const ROLE_BADGE_CLASS: Record<Role, string> = {
@@ -86,4 +91,8 @@ export const ROLE_BADGE_CLASS: Record<Role, string> = {
   SALES: "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30",
   OPERATOR: "bg-sky-500/15 text-sky-700 ring-1 ring-sky-500/30",
   VIEW_ONLY: "bg-zinc-500/15 text-zinc-300 ring-1 ring-zinc-500/30",
+  FIELD: "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30",
 };
+
+/** Rôles qui travaillent sur le terrain et peuvent recevoir des chantiers. */
+export const FIELD_ROLES: Role[] = ["FIELD", "OPERATOR"];

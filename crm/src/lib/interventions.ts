@@ -22,12 +22,18 @@ export const interventionInput = z.object({
   leadId: z.string().max(64).nullable().optional(),
   dealId: z.string().max(64).nullable().optional(),
   pilotId: z.string().max(64).nullable().optional(),
+  crewIds: z.array(z.string().max(64)).max(12).optional(),
 }).strict();
 export type InterventionInput = z.infer<typeof interventionInput>;
 
 /** Convertit l'entrée validée en données Prisma (dates, champs vides → null). */
-export function toData(b: Partial<InterventionInput>) {
-  const data: Record<string, unknown> = { ...b };
+export function toData(b: Partial<InterventionInput>, mode: "create" | "update" = "create") {
+  const { crewIds, ...rest } = b;
+  const data: Record<string, unknown> = { ...rest };
+  if (crewIds !== undefined) {
+    const ids = [...new Set(crewIds)].filter((id) => id !== b.pilotId).map((id) => ({ id }));
+    data.crew = mode === "create" ? { connect: ids } : { set: ids };
+  }
   if (b.scheduledAt !== undefined) data.scheduledAt = b.scheduledAt ? new Date(b.scheduledAt) : null;
   for (const [k, v] of Object.entries(data)) if (typeof v === "string" && !v.trim() && k !== "title") data[k] = null;
   return data;
@@ -44,7 +50,10 @@ export async function afterStatusChange(i: Intervention, previous: Intervention[
     });
     if (i.status === "DONE") {
       // Après le chantier : demander un avis et proposer l'entretien dans 2 ans environ
-      await prisma.task.create({ data: { title: `Demander un avis client — ${i.title}`, priority: "MEDIUM", dueAt: new Date(Date.now() + 3 * 86_400_000), leadId: i.leadId, ownerId: actorId, creatorId: actorId } });
+      // La tâche va au responsable commercial du client (pas à l'équipe terrain, qui ne voit pas les tâches)
+      const lead = await prisma.lead.findUnique({ where: { id: i.leadId }, select: { ownerId: true } });
+      const owner = lead?.ownerId ?? actorId;
+      await prisma.task.create({ data: { title: `Demander un avis client — ${i.title}`, priority: "MEDIUM", dueAt: new Date(Date.now() + 3 * 86_400_000), leadId: i.leadId, ownerId: owner, creatorId: actorId } });
       await prisma.lead.update({ where: { id: i.leadId }, data: { status: "WON", nextFollowUpAt: new Date(Date.now() + 700 * 86_400_000) } }).catch(() => {});
     }
   }
@@ -67,36 +76,50 @@ export async function onInterventionCreated(i: Intervention, actorId: string) {
 }
 
 /**
- * Inscrit (ou met à jour / retire) le chantier dans l'agenda Google du pilote, s'il a
- * connecté Google. Jamais bloquant.
+ * Inscrit (ou met à jour / retire) le chantier dans Google Agenda et invite l'équipe.
+ * L'événement est créé dans l'agenda du responsable s'il a connecté Google, sinon dans celui
+ * de la personne qui planifie ; le responsable et les équipiers sont invités par email
+ * (ils le reçoivent dans leur propre agenda, Gmail ou autre). Jamais bloquant.
  */
-export async function syncInterventionCalendar(i: Intervention) {
-  if (!i.pilotId) return;
+export async function syncInterventionCalendar(i: Intervention, actorId?: string) {
   try {
-    const calendar = await getCalendarClientForUser(i.pilotId);
+    const full = await prisma.intervention.findUnique({
+      where: { id: i.id },
+      select: { pilot: { select: { id: true, email: true, googleRefreshToken: true } }, crew: { select: { email: true } } },
+    });
+    const cancel = !i.scheduledAt || ["CANCELED", "WEATHER_HOLD", "TO_SCHEDULE"].includes(i.status) || (!i.pilotId && !full?.crew.length);
+    const ownerId = i.googleEventOwnerId ?? (full?.pilot?.googleRefreshToken ? full.pilot.id : actorId);
+    if (!ownerId) return;
+    const calendar = await getCalendarClientForUser(ownerId);
     if (!calendar) return;
-    const cancel = !i.scheduledAt || ["CANCELED", "WEATHER_HOLD", "TO_SCHEDULE"].includes(i.status);
     if (cancel) {
       if (i.googleEventId) {
-        await calendar.events.delete({ calendarId: "primary", eventId: i.googleEventId }).catch(() => {});
-        await prisma.intervention.update({ where: { id: i.id }, data: { googleEventId: null } });
+        await calendar.events.delete({ calendarId: "primary", eventId: i.googleEventId, sendUpdates: "all" }).catch(() => {});
+        await prisma.intervention.update({ where: { id: i.id }, data: { googleEventId: null, googleEventOwnerId: null } }).catch(() => {});
       }
       return;
     }
+    const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { email: true, googleEmail: true } });
+    const ownerEmails = new Set([owner?.email, owner?.googleEmail].filter(Boolean).map((e) => e!.toLowerCase()));
+    const attendees = [full?.pilot?.email, ...(full?.crew.map((c) => c.email) ?? [])]
+      .filter((e): e is string => Boolean(e) && !ownerEmails.has(e!.toLowerCase()))
+      .map((email) => ({ email }));
     const start = i.scheduledAt!;
     const end = new Date(start.getTime() + i.durationMin * 60_000);
+    const base = (process.env.NEXTAUTH_URL ?? "").replace(/\/+$/, "");
     const requestBody = {
       summary: `🚁 ${i.title}`,
       location: [i.address, i.postalCode, i.city].filter(Boolean).join(" ") || undefined,
-      description: [i.services.join(", "), i.surfaceM2 ? `${i.surfaceM2} m²` : "", i.notes ?? "", `CRM : ${process.env.NEXTAUTH_URL ?? ""}/interventions/${i.id}`].filter(Boolean).join("\n"),
+      description: [i.services.join(", "), i.surfaceM2 ? `${i.surfaceM2} m²` : "", i.notes ?? "", base ? `Fiche chantier : ${base}/mes-chantiers/${i.id}` : ""].filter(Boolean).join("\n"),
       start: { dateTime: start.toISOString(), timeZone: "Europe/Paris" },
       end: { dateTime: end.toISOString(), timeZone: "Europe/Paris" },
+      attendees,
     };
     if (i.googleEventId) {
-      await calendar.events.update({ calendarId: "primary", eventId: i.googleEventId, requestBody });
+      await calendar.events.update({ calendarId: "primary", eventId: i.googleEventId, sendUpdates: "all", requestBody });
     } else {
-      const res = await calendar.events.insert({ calendarId: "primary", requestBody });
-      if (res.data.id) await prisma.intervention.update({ where: { id: i.id }, data: { googleEventId: res.data.id } });
+      const res = await calendar.events.insert({ calendarId: "primary", sendUpdates: "all", requestBody });
+      if (res.data.id) await prisma.intervention.update({ where: { id: i.id }, data: { googleEventId: res.data.id, googleEventOwnerId: ownerId } });
     }
   } catch (e) {
     console.error("[interventions] calendar sync failed", e instanceof Error ? e.message : e);

@@ -93,7 +93,7 @@ function load() {
     where: { status: { not: "CANCELED" } },
     orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }],
     take: 300,
-    include: { lead: { select: { id: true, firstName: true, lastName: true } }, pilot: { select: { name: true } } },
+    include: { lead: { select: { id: true, firstName: true, lastName: true } }, pilot: { select: { name: true } }, crew: { select: { name: true } } },
   });
 }
 
@@ -107,7 +107,7 @@ function Row({ i, time }: { i: Item; time?: string }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{time ? `${time} · ` : ""}{i.title}</p>
         <p className="truncate text-[11px] text-muted-foreground">
-          {[i.city, i.surfaceM2 ? `${i.surfaceM2} m²` : null, i.pilot?.name, i.lead ? `${i.lead.firstName} ${i.lead.lastName}` : null].filter(Boolean).join(" · ")}
+          {[i.city, i.surfaceM2 ? `${i.surfaceM2} m²` : null, i.pilot?.name ? `${i.pilot.name}${i.crew.length ? ` +${i.crew.length}` : ""}` : (i.status === "SCHEDULED" ? "⚠ à attribuer" : null), i.lead ? `${i.lead.firstName} ${i.lead.lastName}` : null].filter(Boolean).join(" · ")}
         </p>
       </div>
       {i.amountHt ? <span className="text-xs font-semibold text-gold-600">{formatCurrency(i.amountHt)}</span> : null}

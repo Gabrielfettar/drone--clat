@@ -19,6 +19,8 @@ import {
   Headphones,
   Megaphone,
   Inbox,
+  HardHat,
+  ClipboardList,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -42,6 +44,8 @@ const NAV: NavItem[] = [
   { section: "Commercial", href: "/companies", label: "Entreprises",  icon: Building2,   permission: "company.read" },
   { section: "Commercial", href: "/pipeline",  label: "Devis (pipeline)", icon: GitBranch, permission: "deal.read" },
   { section: "Terrain & suivi", href: "/interventions", label: "Chantiers",  icon: Plane,       permission: "intervention.read" },
+  { section: "Terrain & suivi", href: "/team",       label: "Équipes terrain", icon: HardHat, permission: "team.manage" },
+  { section: "Terrain & suivi", href: "/mes-chantiers", label: "Mes chantiers", icon: ClipboardList, permission: "intervention.self" },
   { section: "Terrain & suivi", href: "/calls",      label: "Appels",       icon: Phone,       permission: "call.read" },
   { section: "Terrain & suivi", href: "/sequences",  label: "Campagnes email", icon: Megaphone, permission: "call.log" },
   { section: "Terrain & suivi", href: "/inbox",      label: "Boîte de réception", icon: Inbox, permission: "call.log" },

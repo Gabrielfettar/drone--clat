@@ -16,12 +16,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const before = await prisma.intervention.findUnique({ where: { id } });
     if (!before) throw new ApiError("Chantier introuvable", 404);
     const input = interventionInput.partial().parse(await apiBody(req));
-    const data = toData(input) as Prisma.InterventionUncheckedUpdateInput;
+    const data = toData(input, "update") as Prisma.InterventionUncheckedUpdateInput;
     // Fixer une date sur un chantier « à planifier » le passe en « planifié »
     if (input.scheduledAt && !input.status && before.status === "TO_SCHEDULE") data.status = "SCHEDULED";
     const updated = await prisma.intervention.update({ where: { id }, data });
     await afterStatusChange(updated, before.status, session.user.id);
-    await syncInterventionCalendar(updated);
+    await syncInterventionCalendar(updated, session.user.id);
     await logAudit({ userId: session.user.id, action: "intervention.update", entityType: "Intervention", entityId: id, metadata: { fields: Object.keys(input) } });
     return NextResponse.json(updated);
   });
@@ -35,7 +35,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const existing = await prisma.intervention.findUnique({ where: { id } });
     if (!existing) throw new ApiError("Chantier introuvable", 404);
-    await syncInterventionCalendar({ ...existing, status: "CANCELED" });
+    await syncInterventionCalendar({ ...existing, status: "CANCELED" }, session.user.id);
     await prisma.intervention.delete({ where: { id } });
     await logAudit({ userId: session.user.id, action: "intervention.delete", entityType: "Intervention", entityId: id });
     return NextResponse.json({ ok: true });

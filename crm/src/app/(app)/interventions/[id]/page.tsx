@@ -23,10 +23,7 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
   const session = await auth();
   const role = session?.user?.role as Role | undefined;
   if (!can(role, "intervention.read")) return <p className="text-sm text-muted-foreground">Accès refusé.</p>;
-  const [i, pilots] = await Promise.all([
-    prisma.intervention.findUnique({ where: { id }, include: { lead: true, deal: { select: { id: true, title: true, value: true, quoteNumber: true } } } }),
-    prisma.user.findMany({ where: { isActive: true, role: { not: "VIEW_ONLY" } }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
-  ]);
+  const i = await prisma.intervention.findUnique({ where: { id }, include: { lead: true, deal: { select: { id: true, title: true, value: true, quoteNumber: true } }, crew: { select: { id: true } } } });
   if (!i) notFound();
   const meta = INTERVENTION_STATUS_META[i.status];
   const where = [i.address, i.postalCode, i.city].filter(Boolean).join(" ");
@@ -42,11 +39,11 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
         <Card className="lg:col-span-2">
           <CardContent className="p-5">
             {can(role, "intervention.write") ? (
-              <InterventionForm id={i.id} pilots={pilots} initial={{
+              <InterventionForm id={i.id} leadId={i.leadId} initial={{
                 title: i.title, status: i.status, services: i.services, surfaceM2: i.surfaceM2, address: i.address ?? "", postalCode: i.postalCode ?? "",
                 city: i.city ?? "", scheduledAt: toLocalInput(i.scheduledAt), durationMin: i.durationMin, amountHt: i.amountHt, vatRate: i.vatRate,
                 invoiceRef: i.invoiceRef ?? "", flightZone: i.flightZone ?? "", authorization: i.authorization ?? "", products: i.products ?? "",
-                weatherNote: i.weatherNote ?? "", beforePhotosUrl: i.beforePhotosUrl ?? "", afterPhotosUrl: i.afterPhotosUrl ?? "", notes: i.notes ?? "", pilotId: i.pilotId ?? "",
+                weatherNote: i.weatherNote ?? "", beforePhotosUrl: i.beforePhotosUrl ?? "", afterPhotosUrl: i.afterPhotosUrl ?? "", notes: i.notes ?? "", pilotId: i.pilotId ?? "", crewIds: i.crew.map((c) => c.id),
               }} />
             ) : <p className="text-sm">{i.title}</p>}
           </CardContent>
@@ -62,12 +59,22 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
               </CardContent>
             </Card>
           )}
+          {(i.fieldReport || i.startedAt) && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm">Compte rendu de l’équipe</CardTitle></CardHeader>
+              <CardContent className="space-y-1 text-sm">
+                {i.startedAt && <p className="text-xs text-muted-foreground">Démarré le {i.startedAt.toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" })}{i.doneAt ? ` · terminé le ${i.doneAt.toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" })}` : ""}</p>}
+                {i.fieldReport && <p className="whitespace-pre-wrap">{i.fieldReport}</p>}
+              </CardContent>
+            </Card>
+          )}
           {where && (
             <Card>
               <CardHeader><CardTitle className="text-sm">Sur place</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5" /> {where}</p>
                 <a className="block text-sky-700 hover:underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}`}>Itinéraire</a>
+                <Link className="block text-sky-700 hover:underline" href={`/mes-chantiers/${i.id}`}>Vue équipe terrain</Link>
                 <a className="block text-sky-700 hover:underline" target="_blank" rel="noreferrer" href={`https://www.geoportail.gouv.fr/donnees/restrictions-uas-categorie-ouverte-et-aeromodelisme`}>Restrictions drones (Géoportail)</a>
                 <a className="block text-sky-700 hover:underline" target="_blank" rel="noreferrer" href={`https://meteofrance.com/`}>Météo-France</a>
               </CardContent>

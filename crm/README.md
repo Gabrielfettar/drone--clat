@@ -9,9 +9,11 @@ Repris de l'ancien CRM FormTech et adapté au métier : particuliers, syndics, e
 - **Prospects** : particuliers et pros, type de client, bien à traiter (bâtiment, matériau, surface, services), lien Géoportail, SIREN → Pappers.
 - **Pipeline** : Demande reçue → Étude / visite → Devis envoyé → Relance → Signé / Perdu. Les étapes avancent seules (RDV, devis, chantier).
 - **Chantiers** (`/interventions`) : planning par jour, préparation du vol (zone, autorisation, produits, météo), photos avant/après, TVA 10 % ou 20 %, facturation. Le chantier va dans l'agenda Google du pilote. Chantier terminé → tâche « Demander un avis client » et relance d'entretien à environ 2 ans.
+- **Équipes terrain** (`/team`) : l'administrateur crée les profils des pilotes, équipes de nettoyage et prestataires (société, SIRET, ville de départ, prestations maîtrisées, matériel) et leur accès. Sur un chantier, le CRM propose la personne la plus proche qui maîtrise la prestation et signale qui est déjà pris ce jour-là ; on choisit un responsable et des équipiers, invités dans Google Agenda.
+- **Espace « Mes chantiers »** (`/mes-chantiers`, pensé pour le téléphone) : chaque pilote ou équipe ne voit que ses chantiers (date, horaires, adresse avec Google Maps et Waze, client à appeler, consignes de vol, équipe), sans les montants ni le reste du CRM. Sur place : « Je démarre », compte rendu, liens photos, « Chantier terminé ».
 - **Emails** : boîtes mail connectées, boîte de réception, campagnes, préchauffage, brouillons de réponse par Claude.
 - **Dialer** : bouton « Envoyer au dialer » ; les appels et leur qualification reviennent sur la fiche.
-- **Tarifs** : aucun prix n'est inventé. L'estimation n'apparaît que si les tarifs au m² sont réglés (`PRICE_M2_*`).
+- **Tarifs** : aucun prix n'est inventé. Grille à deux paliers (le m² sous un seuil, le m² au-delà, minimum par devis) réglée par variables (`PRICE_M2_SMALL`, `PRICE_M2_LARGE`, `PRICE_LARGE_FROM_M2`, `PRICE_MINIMUM`). Sans surface connue, la demande reste « à chiffrer ».
 
 ## Mise en ligne sur Railway
 

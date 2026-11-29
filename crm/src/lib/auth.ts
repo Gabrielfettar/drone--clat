@@ -32,6 +32,8 @@ export const {
 } = NextAuth({
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
+  // Railway sert l'app derrière son proxy : l'hôte de la requête est celui du domaine public
+  trustHost: true,
   pages: { signIn: "/login" },
   providers: [
     Credentials({

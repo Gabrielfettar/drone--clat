@@ -69,19 +69,26 @@ test("shrinkBlock: trims the middle of the CRM context, never the human guidance
   assert.equal(shrinkBlock("court", 0.5), "court");
 });
 
-test("valorisation : jamais de prix inventé, surface × tarif au m² quand il est réglé", async () => {
+test("valorisation : jamais de prix inventé, grille à deux paliers réglable", async () => {
   const { surfaceEstimate } = await import("./deal-value");
-  delete process.env.PRICE_M2_ROOF; delete process.env.PRICE_MINIMUM;
-  assert.deepEqual(surfaceEstimate({ services: ["Démoussage / traitement de toiture"], surfaceM2: 120 }).value, 0);
-  assert.equal(surfaceEstimate({ services: ["Démoussage / traitement de toiture"], surfaceM2: null }).priced, false);
+  const keys = ["PRICE_M2_SMALL", "PRICE_M2_LARGE", "PRICE_LARGE_FROM_M2", "PRICE_MINIMUM", "PRICE_M2_ROOF"];
+  keys.forEach((k) => delete process.env[k]);
+  const roof = ["Démoussage / traitement de toiture"];
+  assert.equal(surfaceEstimate({ services: roof, surfaceM2: 120 }).value, 0, "aucun tarif réglé");
+  assert.equal(surfaceEstimate({ services: roof, surfaceM2: 120 }).priced, false);
+  process.env.PRICE_M2_SMALL = "5"; process.env.PRICE_M2_LARGE = "4,5";
+  assert.equal(surfaceEstimate({ services: roof, surfaceM2: null }).priced, false, "pas de surface, pas de prix");
+  assert.ok(surfaceEstimate({ services: roof, surfaceM2: 99 }).label.includes("× 5 €"), "sous le seuil");
+  assert.equal(surfaceEstimate({ services: roof, surfaceM2: 200 }).value, 900, "200 m² × 4,5 €");
+  assert.equal(surfaceEstimate({ services: [], surfaceM2: 200 }).value, 900, "sans prestation précisée : grille de base");
+  process.env.PRICE_MINIMUM = "1000";
+  const e = surfaceEstimate({ services: roof, surfaceM2: 200 });
+  assert.ok(e.value === 1000 && e.label.includes("minimum 1000 €"));
+  process.env.PRICE_LARGE_FROM_M2 = "300";
+  assert.ok(surfaceEstimate({ services: roof, surfaceM2: 250 }).label.includes("× 5 €"), "seuil réglable");
   process.env.PRICE_M2_ROOF = "12";
-  const e = surfaceEstimate({ services: ["Démoussage / traitement de toiture"], surfaceM2: 120 });
-  assert.equal(e.value, 1440);
-  assert.ok(e.priced && e.label.includes("120 m² × 12 €"));
-  process.env.PRICE_MINIMUM = "2000";
-  assert.equal(surfaceEstimate({ services: ["Démoussage / traitement de toiture"], surfaceM2: 120 }).value, 2000);
-  assert.equal(surfaceEstimate({ services: ["Nettoyage de façade"], surfaceM2: 120 }).value, 0, "façade sans tarif réglé");
-  delete process.env.PRICE_M2_ROOF; delete process.env.PRICE_MINIMUM;
+  assert.equal(surfaceEstimate({ services: roof, surfaceM2: 250 }).value, 3000, "tarif propre à la prestation");
+  keys.forEach((k) => delete process.env[k]);
 });
 
 test("distance depuis Compiègne", async () => {
@@ -117,4 +124,20 @@ test("chantier : validation stricte et dates converties", async () => {
   assert.throws(() => interventionInput.parse({ title: "x" }));
   assert.throws(() => interventionInput.parse({ title: "Toiture", inconnu: 1 }));
   assert.throws(() => interventionInput.parse({ title: "Toiture", status: "PERDU" }));
+});
+
+test("équipes terrain : profil validé, équipiers, libellé de choix", async () => {
+  const { teamMemberInput, teamMemberData } = await import("./team");
+  const { assignableLabel } = await import("./team-shared");
+  const { toData } = await import("./interventions");
+  const ok = teamMemberInput.parse({ name: "Lucas Martin", email: " Lucas@Exemple.fr ", password: "abcdefgh12", isContractor: true, contractorCompany: "Lucas Drone", baseCity: "" });
+  assert.equal(ok.email, "lucas@exemple.fr");
+  assert.equal(ok.role, "FIELD", "accès limité par défaut");
+  assert.equal(teamMemberData(ok).baseCity, null);
+  assert.ok(!("password" in teamMemberData(ok)), "le mot de passe n'est jamais copié tel quel");
+  assert.throws(() => teamMemberInput.parse({ name: "X", email: "x@y.fr", role: "ADMIN" }), "on ne crée pas d'admin depuis l'écran équipes");
+  assert.deepEqual(toData({ title: "T", pilotId: "a", crewIds: ["a", "b", "b"] }, "create").crew, { connect: [{ id: "b" }] });
+  assert.deepEqual(toData({ crewIds: [] }, "update").crew, { set: [] });
+  const p = { id: "1", name: "Lucas", role: "FIELD" as const, isContractor: true, contractorCompany: "Lucas Drone", baseCity: "Noyon", skills: [], distanceKm: 23, busy: true };
+  assert.equal(assignableLabel(p), "Lucas (Lucas Drone) — 23 km · déjà pris ce jour-là");
 });

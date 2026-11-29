@@ -11,19 +11,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { SERVICES } from "@/lib/business";
 import { INTERVENTION_STATUS_META, INTERVENTION_STATUSES } from "@/lib/constants";
 import { selectClass } from "@/components/leads/edit-property-dialog";
+import { assignableLabel, type Assignable } from "@/lib/team-shared";
 import type { InterventionStatus } from "@prisma/client";
 
 export type InterventionValues = {
   title: string; status: InterventionStatus; services: string[]; surfaceM2: number | null;
   address: string; postalCode: string; city: string; scheduledAt: string; durationMin: number;
   amountHt: number | null; vatRate: number; invoiceRef: string; flightZone: string; authorization: string;
-  products: string; weatherNote: string; beforePhotosUrl: string; afterPhotosUrl: string; notes: string; pilotId: string;
+  products: string; weatherNote: string; beforePhotosUrl: string; afterPhotosUrl: string; notes: string; pilotId: string; crewIds: string[];
 };
 
 export const emptyIntervention: InterventionValues = {
   title: "", status: "TO_SCHEDULE", services: [], surfaceM2: null, address: "", postalCode: "", city: "", scheduledAt: "",
   durationMin: 240, amountHt: null, vatRate: 10, invoiceRef: "", flightZone: "", authorization: "", products: "",
-  weatherNote: "", beforePhotosUrl: "", afterPhotosUrl: "", notes: "", pilotId: "",
+  weatherNote: "", beforePhotosUrl: "", afterPhotosUrl: "", notes: "", pilotId: "", crewIds: [],
 };
 
 /** « 2026-12-03T09:00 » (heure de Paris saisie) → ISO avec fuseau. */
@@ -33,21 +34,35 @@ function localToIso(v: string) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-export function InterventionForm({ id, leadId, dealId, initial, pilots, onDone }: {
-  id?: string; leadId?: string | null; dealId?: string | null; initial: InterventionValues;
-  pilots: { id: string; name: string | null }[]; onDone?: () => void;
+export function InterventionForm({ id, leadId, dealId, initial, onDone }: {
+  id?: string; leadId?: string | null; dealId?: string | null; initial: InterventionValues; onDone?: () => void;
 }) {
   const router = useRouter();
   const [v, setV] = React.useState(initial);
   const [saving, setSaving] = React.useState(false);
   const set = <K extends keyof InterventionValues>(k: K, val: InterventionValues[K]) => setV((p) => ({ ...p, [k]: val }));
   const toggle = (s: string) => set("services", v.services.includes(s) ? v.services.filter((x) => x !== s) : [...v.services, s]);
+  const toggleCrew = (uid: string) => set("crewIds", v.crewIds.includes(uid) ? v.crewIds.filter((x) => x !== uid) : [...v.crewIds, uid]);
+
+  // Qui envoyer : équipes terrain d'abord, prestation maîtrisée, puis la plus proche du client
+  const [people, setPeople] = React.useState<Assignable[]>([]);
+  const day = v.scheduledAt.slice(0, 10);
+  const servicesKey = v.services.join("|");
+  React.useEffect(() => {
+    const q = new URLSearchParams();
+    if (leadId) q.set("leadId", leadId);
+    if (id) q.set("interventionId", id);
+    if (servicesKey) q.set("services", servicesKey);
+    if (day) q.set("day", `${day}T12:00:00`);
+    fetch(`/api/team/assignable?${q}`).then((r) => (r.ok ? r.json() : [])).then((p) => setPeople(Array.isArray(p) ? p : [])).catch(() => setPeople([]));
+  }, [leadId, id, servicesKey, day]);
+  const crewChoices = people.filter((p) => p.id !== v.pilotId);
 
   const save = async () => {
     if (v.title.trim().length < 2) return toast.error("Donnez un titre au chantier");
     setSaving(true);
     const body = {
-      ...v, scheduledAt: localToIso(v.scheduledAt), pilotId: v.pilotId || null,
+      ...v, scheduledAt: localToIso(v.scheduledAt), pilotId: v.pilotId || null, crewIds: v.crewIds.filter((c) => c !== v.pilotId),
       ...(id ? {} : { leadId: leadId ?? null, dealId: dealId ?? null }),
     };
     const res = await fetch(id ? `/api/interventions/${id}` : "/api/interventions", { method: id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -84,12 +99,26 @@ export function InterventionForm({ id, leadId, dealId, initial, pilots, onDone }
           </select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Pilote</Label>
+          <Label className="text-xs">Responsable du chantier (pilote / équipe)</Label>
           <select className={selectClass} value={v.pilotId} onChange={(e) => set("pilotId", e.target.value)}>
-            <option value="">—</option>
-            {pilots.map((p) => <option key={p.id} value={p.id}>{p.name ?? p.id}</option>)}
+            <option value="">— À attribuer —</option>
+            {people.map((p) => <option key={p.id} value={p.id}>{assignableLabel(p)}</option>)}
           </select>
+          {people[0] && !v.pilotId && <p className="text-[11px] text-muted-foreground">Suggestion : {people[0].name}{people[0].distanceKm != null ? ` (${people[0].distanceKm} km)` : ""}</p>}
         </div>
+        {crewChoices.length > 0 && (
+          <div className="space-y-1 sm:col-span-2">
+            <Label className="text-xs">Équipiers (voient aussi le chantier dans leur espace)</Label>
+            <div className="flex flex-wrap gap-2">
+              {crewChoices.map((p) => (
+                <button key={p.id} type="button" onClick={() => toggleCrew(p.id)} title={assignableLabel(p)}
+                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${v.crewIds.includes(p.id) ? "border-gold-500 bg-gold-500/15 text-foreground" : "border-black/10 text-muted-foreground hover:bg-black/[0.04]"} ${p.busy ? "line-through decoration-amber-600/60" : ""}`}>
+                  {p.name ?? "—"}{p.distanceKm != null ? ` · ${p.distanceKm} km` : ""}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="space-y-1">
           <Label className="text-xs">Date et heure</Label>
           <Input type="datetime-local" value={v.scheduledAt} onChange={(e) => set("scheduledAt", e.target.value)} />

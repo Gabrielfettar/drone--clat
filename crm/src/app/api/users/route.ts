@@ -6,15 +6,10 @@ import { can } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
 import type { Role } from "@prisma/client";
 
-export async function GET(req: Request) {
+export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const role = session.user.role as Role;
-  // Liste courte (id, nom) pour choisir le pilote d'un chantier
-  if (new URL(req.url).searchParams.get("pilots") && can(role, "intervention.write")) {
-    const pilots = await prisma.user.findMany({ where: { isActive: true, role: { not: "VIEW_ONLY" } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
-    return NextResponse.json(pilots);
-  }
   if (!can(role, "user.read")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const users = await prisma.user.findMany({

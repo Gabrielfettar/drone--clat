@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-export function Logo({ className, size = 28 }: { className?: string; size?: number }) {
+export function Logo({ className, size = 28, subtitle = "CRM commercial" }: { className?: string; size?: number; subtitle?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <Image
@@ -16,7 +16,7 @@ export function Logo({ className, size = 28 }: { className?: string; size?: numb
       <div className="flex flex-col leading-none">
         <span className="font-display text-base font-extrabold tracking-tight">DRONE ÉCLAT</span>
         <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-gold-500">
-          CRM commercial
+          {subtitle}
         </span>
       </div>
     </div>

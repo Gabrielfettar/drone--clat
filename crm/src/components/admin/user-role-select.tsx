@@ -8,7 +8,7 @@ import {
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 
-const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"];
+const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "FIELD", "VIEW_ONLY"];
 
 export function UserRoleSelect({
   userId,
