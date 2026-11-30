@@ -91,8 +91,8 @@ test('galerie : filtre et visionneuse', async ({ page }) => {
   await expect(page.locator('dialog.lightbox')).toBeHidden();
 });
 
-test('estimateur : 3 étapes, validation, photo, envoi réel et confirmation', async ({ page }) => {
-  await page.goto('/contact/?service=demoussage-toiture-drone');
+test('estimateur : 4 étapes, validation, photo, récapitulatif, envoi réel, accusé de réception et origine', async ({ page }) => {
+  await page.goto('/contact/?service=demoussage-toiture-drone&utm_source=test&utm_medium=cpc&utm_campaign=toiture-oise&gclid=abc');
   const next = page.getByRole('button', { name: /Continuer/ });
   await next.click();
   await expect(page.getByText('Choisissez un type de bâtiment.')).toBeVisible();
@@ -112,18 +112,54 @@ test('estimateur : 3 étapes, validation, photo, envoi réel et confirmation', a
   await page.getByLabel('Nom').fill('Test Automatisé');
   await page.getByLabel('Téléphone').fill('0612');
   await page.getByLabel('E-mail').fill('pas-un-mail');
-  await expect(page.getByText(/diagnostic amiante/)).toBeVisible();
-  await page.waitForTimeout(4200); // délai anti-robot
-  const send = page.getByRole('button', { name: 'Recevoir mon étude gratuite' });
-  await send.click();
+  await next.click();
   await expect(page.getByText(/Numéro français/)).toBeVisible();
   await expect(page.getByText('Adresse e-mail invalide.')).toBeVisible();
   await page.getByLabel('Téléphone').fill('06 12 34 56 78');
   await page.getByLabel('E-mail').fill('test@example.com');
+  await next.click();
+  // Récapitulatif : tout est relu avant l'envoi, chaque ligne ramène à son étape.
+  await expect(page.getByRole('heading', { name: 'Vérifiez et envoyez' })).toBeVisible();
+  await expect(page.locator('.recap')).toContainText('140 m²');
+  await expect(page.locator('.recap')).toContainText('06 12 34 56 78');
+  await expect(page.getByText(/diagnostic amiante/)).toBeVisible();
+  await page.getByRole('button', { name: 'Modifier : Surface estimée' }).click();
+  await expect(page.getByRole('heading', { name: 'Photos et précisions' })).toBeVisible();
+  await next.click(); await next.click();
+  await page.waitForTimeout(4200); // délai anti-robot
+  const send = page.getByRole('button', { name: 'Recevoir mon étude gratuite' });
+  await send.click();
+  await expect(page.getByText('Votre accord est nécessaire pour traiter la demande.')).toBeVisible();
   await page.getByRole('checkbox').check();
   await send.click();
   await expect(page.getByRole('heading', { name: 'Demande bien reçue.' })).toBeVisible();
-  await expect(page.getByText(/DE-\d{8}-/)).toBeVisible();
+  const ref = (await page.locator('.est--done strong.mono').textContent())!;
+  expect(ref).toMatch(/^DE-\d{8}-/);
+  // La demande enregistrée porte l'origine de la visite, et l'accusé de réception du prospect est généré.
+  const dir = path.join(__dirname, '..', '.leads', ref);
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'demande.json'), 'utf8'));
+  expect(saved.lead).toMatchObject({ utmSource: 'test', utmCampaign: 'toiture-oise', clickId: 'google-ads', landing: '/contact/' });
+  const mail = fs.readFileSync(path.join(dir, 'confirmation.html'), 'utf8');
+  expect(mail).toContain(ref);
+  expect(mail).toContain('Récapitulatif de votre demande');
+  expect(mail).not.toContain('gclid');
+});
+
+test('estimateur : le brouillon survit à un rechargement et peut être effacé', async ({ page }) => {
+  await page.goto('/contact/');
+  await page.getByRole('radio', { name: 'Immeuble' }).check();
+  await page.getByRole('radio', { name: 'Nettoyage de façade' }).check();
+  await page.getByLabel('Code postal').fill('60300');
+  await page.getByLabel('Commune').fill('Senlis');
+  await page.getByRole('button', { name: /Continuer/ }).click();
+  await expect(page.getByRole('heading', { name: 'Photos et précisions' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Nous avons retrouvé vos réponses.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Photos et précisions' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.getByLabel('Commune')).toHaveValue('Senlis');
+  await page.getByRole('button', { name: 'Tout effacer et recommencer' }).click();
+  await expect(page.getByLabel('Commune')).toHaveValue('');
 });
 
 test('API devis : rejette un faux fichier image et les champs invalides', async ({ request }) => {

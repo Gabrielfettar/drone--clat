@@ -218,3 +218,15 @@
 .arch-cred a { color: inherit; }
 .arch-note { margin-top: var(--s-4); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 560px) { .arch-pair { gap: 8px; } .arch-img { aspect-ratio: 3 / 4; } .arch-tag { font-size: var(--t-md); } }
+
+/* Formulaire de devis : récapitulatif avant envoi et brouillon retrouvé */
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--c-blue-strong); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 24px; }
+.link-btn:hover { color: var(--c-ink); }
+.recap { margin: 0; display: grid; border: 1px solid var(--c-line); border-radius: var(--r-md); overflow: hidden; }
+.recap-row { display: grid; grid-template-columns: minmax(110px, 32%) 1fr; gap: var(--s-3); padding: 12px var(--s-4); border-bottom: 1px solid var(--c-line); align-items: baseline; }
+.recap-row:last-child { border-bottom: 0; }
+.recap dt { color: var(--c-muted); font-size: var(--t-sm, 0.875rem); }
+.recap dd { margin: 0; display: flex; justify-content: space-between; gap: var(--s-3); align-items: baseline; min-width: 0; }
+.recap dd span { overflow-wrap: anywhere; white-space: pre-line; }
+.recap dd .link-btn { flex: none; font-size: var(--t-sm, 0.875rem); padding: 6px 0; }
+.est-restored { display: flex; flex-wrap: wrap; gap: 6px var(--s-3); align-items: baseline; }

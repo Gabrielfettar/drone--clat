@@ -14,6 +14,8 @@ export const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 
 
 const phoneFr = /^(?:(?:\+|00)33\s?|0)[1-9](?:[\s.-]?\d{2}){4}$/;
 
+const opt = (n: number) => z.string().trim().max(n).optional().or(z.literal(''));
+
 export const leadSchema = z.object({
   building: z.enum(BUILDINGS, { errorMap: () => ({ message: 'Choisissez un type de bâtiment.' }) }),
   service: z.enum(SERVICES, { errorMap: () => ({ message: 'Choisissez une intervention.' }) }),
@@ -30,10 +32,15 @@ export const leadSchema = z.object({
   email: z.string().trim().email('Adresse e-mail invalide.').max(120),
   message: z.string().trim().max(2000, '2000 caractères maximum.').optional().or(z.literal('')),
   source: z.string().trim().max(200).optional().or(z.literal('')),
+  // Origine de la visite (voir src/lib/attribution.ts) : champs techniques, jamais saisis par le visiteur.
+  utmSource: opt(120), utmMedium: opt(120), utmCampaign: opt(120), utmTerm: opt(120), utmContent: opt(120),
+  clickId: z.enum(['google-ads', 'meta', 'microsoft-ads']).optional(),
+  landing: opt(200), referrer: opt(120),
   consent: z.literal('on', { errorMap: () => ({ message: 'Votre accord est nécessaire pour traiter la demande.' }) }),
 });
 
 export type Lead = z.infer<typeof leadSchema>;
+export const ATTRIBUTION_FIELDS = ['utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent', 'clickId', 'landing', 'referrer'] as const;
 
 /** Diagnostic préliminaire : constats et points d'attention. Aucun prix n'est calculé. */
 export function preliminaryNotes(l: Partial<Lead>): string[] {

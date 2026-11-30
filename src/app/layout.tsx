@@ -10,6 +10,7 @@ import { QuickContact } from '@/components/layout/QuickContact';
 import { RevealInit } from '@/components/layout/RevealInit';
 import { StickyCta } from '@/components/layout/StickyCta';
 import { Analytics } from '@/components/layout/Analytics';
+import { AttributionInit } from '@/components/layout/AttributionInit';
 import { JsonLd } from '@/components/ui/JsonLd';
 import { site, absoluteUrl } from '@/config/site';
 import { organizationSchema, websiteSchema } from '@/lib/schema';
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <QuickContact />
         <StickyCta />
         <RevealInit />
+        <AttributionInit />
         <Analytics />
         <JsonLd data={[organizationSchema(), websiteSchema()]} />
       </body>
