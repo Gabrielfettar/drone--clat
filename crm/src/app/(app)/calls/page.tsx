@@ -1,3 +1,4 @@
+import { CallButton } from "@/components/voice/call-button";
 import Link from "next/link";
 import { Phone, PhoneCall, CheckCircle2, XCircle, Voicemail, CalendarClock } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -97,6 +98,7 @@ export default async function CallsPage() {
                             <AvatarFallback className="text-[9px] bg-secondary">{initialsOf(c.user?.name)}</AvatarFallback>
                           </Avatar>
                           <span>{fromNow(c.createdAt)}</span>
+                          {c.lead?.phone && <CallButton size="icon" variant="ghost" label="Rappeler" target={{ leadId: c.lead.id, name: `${c.lead.firstName ?? ""} ${c.lead.lastName ?? ""}`.trim(), phone: c.lead.phone }} />}
                         </div>
                       </div>
                       {c.notes && (

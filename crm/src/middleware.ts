@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
-const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/email-open/",  "/api/sequences/run", "/api/sequences/warmup", "/api/dialer/webhook", "/api/inbound/", "/devis/", "/api/public/quotes/", "/_next", "/favicon.ico"];
+const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/email-open/",  "/api/sequences/run", "/api/sequences/warmup", "/api/dialer/webhook", "/api/inbound/", "/api/voice/twiml", "/api/voice/dial-done", "/devis/", "/api/public/quotes/", "/_next", "/favicon.ico"];
 
 const FIELD_PATHS = ["/mes-chantiers", "/api/my", "/logout"];
 

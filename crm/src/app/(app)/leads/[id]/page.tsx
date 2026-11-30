@@ -1,3 +1,4 @@
+import { CallButton } from "@/components/voice/call-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -184,6 +185,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               leadName={fullName}
               canWrite={canWrite}
             />
+            {canWrite && lead.phone && <CallButton target={{ leadId: lead.id, name: `${lead.firstName ?? ""} ${lead.lastName === "—" ? "" : lead.lastName ?? ""}`.trim() || lead.companyName || "Prospect", phone: lead.phone, company: lead.companyName }} />}
             <LogCallDialog leadId={lead.id} canWrite={canWrite} />
             <AddNoteDialog leadId={lead.id} canWrite={canWrite} />
             <CreateTaskDialog leadId={lead.id} canWrite={canWrite} />
