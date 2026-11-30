@@ -8,6 +8,7 @@ import { advanceDealForLead, dealTitle } from "@/lib/deal-sync";
 import { surfaceEstimate } from "@/lib/deal-value";
 import { geocodeFr } from "@/lib/geo";
 import { SERVICES } from "@/lib/business";
+import { isAutomationOn, recordAutomation } from "@/lib/automations";
 import type { ClientType } from "@prisma/client";
 
 /**
@@ -264,16 +265,19 @@ export async function createInboundLead(data: InboundLeadInput) {
     ? "Prochaine étape : regarder les photos, appeler le client sous 24 h et proposer un devis ou une visite."
     : "Prochaine étape : appeler le client sous 24 h, demander des photos (ou caler une visite) et chiffrer le devis.";
 
-  await prisma.task.create({
-    data: {
-      title: `Rappeler et chiffrer — ${who}${data.city ? ` (${data.city})` : ""}`,
-      description: `${data.detail}${hints.length ? `\n\n${hints.join("\n")}` : ""}\n\n${nextStep}\nFiche : /leads/${lead.id}`,
-      priority: data.priority === "Haute" ? "URGENT" : "HIGH",
-      dueAt: new Date(Date.now() + 24 * 3600_000),
-      leadId: lead.id,
-      ownerId: data.ownerId,
-    },
-  });
+  if (await isAutomationOn("lead.inbound_task")) {
+    await prisma.task.create({
+      data: {
+        title: `Rappeler et chiffrer — ${who}${data.city ? ` (${data.city})` : ""}`,
+        description: `${data.detail}${hints.length ? `\n\n${hints.join("\n")}` : ""}\n\n${nextStep}\nFiche : /leads/${lead.id}`,
+        priority: data.priority === "Haute" ? "URGENT" : "HIGH",
+        dueAt: new Date(Date.now() + 24 * 3600_000),
+        leadId: lead.id,
+        ownerId: data.ownerId,
+      },
+    });
+    await recordAutomation("lead.inbound_task", `Rappeler et chiffrer — ${who}`, `/leads/${lead.id}`);
+  }
   await prisma.activity.create({
     data: {
       type: "SYSTEM",

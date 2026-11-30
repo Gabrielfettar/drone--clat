@@ -22,6 +22,7 @@ import {
   HardHat,
   ClipboardList,
   FileText,
+  Zap,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ const NAV: NavItem[] = [
   { section: "Terrain & suivi", href: "/inbox",      label: "Boîte de réception", icon: Inbox, permission: "call.log" },
   { section: "Terrain & suivi", href: "/settings/outreach", label: "Boîtes mail", icon: Mail, permission: "call.log" },
   { section: "Terrain & suivi", href: "/analytics",  label: "Analyses",     icon: BarChart3,   permission: "analytics.read" },
+  { section: "Admin",      href: "/automations", label: "Automatisations", icon: Zap, permission: "automation.read" },
   { section: "Admin",      href: "/admin/users", label: "Utilisateurs", icon: UserCog,     permission: "user.read" },
   { section: "Admin",      href: "/settings/integrations", label: "Intégrations", icon: Plug, permission: "settings.write" },
   { section: "Admin",      href: "/admin/audit", label: "Journal",      icon: ShieldCheck, permission: "audit.read" },

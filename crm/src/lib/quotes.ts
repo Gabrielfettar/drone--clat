@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { advanceDealForLead } from "@/lib/deal-sync";
 import { onInterventionCreated } from "@/lib/interventions";
+import { isAutomationOn, recordAutomation } from "@/lib/automations";
 import { pricingGrid } from "@/lib/deal-value";
 import { computeTotals, quoteNumber, VAT_RATES } from "@/lib/quote-math";
 import type { Prisma, Quote, QuoteStatus, Role } from "@prisma/client";
@@ -200,7 +201,10 @@ export async function afterSent(quote: Quote, actorId: string, how: string) {
     await prisma.deal.update({ where: { id: quote.dealId }, data: { quoteNumber: quote.number, quoteSentAt: quote.sentAt ?? new Date(), value: Math.round(quote.totalHtCents / 100) } }).catch(() => {});
   }
   if (quote.leadId) {
-    await advanceDealForLead(quote.leadId, "PROPOSAL", actorId, { value: Math.round(quote.totalHtCents / 100) });
+    if (await isAutomationOn("quote.sent_pipeline")) {
+      await advanceDealForLead(quote.leadId, "PROPOSAL", actorId, { value: Math.round(quote.totalHtCents / 100) });
+      await recordAutomation("quote.sent_pipeline", `Devis ${quote.number} : opportunité « Devis envoyé »`, `/leads/${quote.leadId}`);
+    }
     if (!quote.dealId) {
       const deal = await prisma.deal.findFirst({ where: { leadId: quote.leadId, stage: { notIn: ["LOST"] } }, orderBy: { updatedAt: "desc" } });
       if (deal) {
@@ -209,9 +213,12 @@ export async function afterSent(quote: Quote, actorId: string, how: string) {
       }
     }
     await prisma.activity.create({ data: { type: "EMAIL", title: `Devis ${quote.number} envoyé (${how})`, description: quote.title, leadId: quote.leadId, dealId: quote.dealId, userId: actorId, metadata: { quoteId: quote.id } } });
-    await prisma.task.create({
-      data: { title: `Relancer le devis ${quote.number}`, description: quote.title, priority: "MEDIUM", dueAt: new Date(Date.now() + 5 * 86_400_000), leadId: quote.leadId, dealId: quote.dealId, ownerId: quote.ownerId ?? actorId, creatorId: actorId },
-    });
+    if (await isAutomationOn("quote.sent_followup_task")) {
+      await prisma.task.create({
+        data: { title: `Relancer le devis ${quote.number}`, description: quote.title, priority: "MEDIUM", dueAt: new Date(Date.now() + 5 * 86_400_000), leadId: quote.leadId, dealId: quote.dealId, ownerId: quote.ownerId ?? actorId, creatorId: actorId },
+      });
+      await recordAutomation("quote.sent_followup_task", `Relance du devis ${quote.number} prévue dans 5 jours`, "/tasks");
+    }
   }
 }
 
@@ -228,12 +235,21 @@ export async function acceptQuote(quote: Quote, by: { name: string; ip?: string 
   if (quote.leadId) {
     await prisma.quote.updateMany({ where: { leadId: quote.leadId, id: { not: quote.id }, status: { in: ["DRAFT", "SENT"] }, OR: [{ dealId: quote.dealId }, { dealId: null }] }, data: { status: "CANCELED" } });
   }
-  const intervention = await createInterventionFromQuote(updated, by.actorId ?? quote.ownerId ?? null);
+  let intervention: Awaited<ReturnType<typeof createInterventionFromQuote>> | null = null;
+  if (await isAutomationOn("quote.accept_intervention")) {
+    intervention = await createInterventionFromQuote(updated, by.actorId ?? quote.ownerId ?? null);
+    await recordAutomation("quote.accept_intervention", `Chantier créé depuis le devis ${quote.number}`, `/interventions/${intervention.id}`);
+  } else if (quote.leadId) {
+    await advanceDealForLead(quote.leadId, "WON", by.actorId ?? null, { value: Math.round(quote.totalHtCents / 100) });
+  }
   if (quote.leadId) {
     await prisma.activity.create({ data: { type: "SYSTEM", title: `Devis ${quote.number} accepté (${by.channel})`, description: `Bon pour accord : ${by.name}`, leadId: quote.leadId, dealId: quote.dealId, userId: by.actorId ?? null, metadata: { quoteId: quote.id } } });
-    await prisma.task.create({
-      data: { title: `Planifier le chantier — devis ${quote.number}`, description: quote.title, priority: "HIGH", dueAt: new Date(Date.now() + 86_400_000), leadId: quote.leadId, dealId: quote.dealId, ownerId: quote.ownerId ?? by.actorId ?? null, creatorId: by.actorId ?? null },
-    });
+    if (await isAutomationOn("quote.accept_plan_task")) {
+      await prisma.task.create({
+        data: { title: `Planifier le chantier — devis ${quote.number}`, description: quote.title, priority: "HIGH", dueAt: new Date(Date.now() + 86_400_000), leadId: quote.leadId, dealId: quote.dealId, ownerId: quote.ownerId ?? by.actorId ?? null, creatorId: by.actorId ?? null },
+      });
+      await recordAutomation("quote.accept_plan_task", `Tâche « Planifier le chantier » (devis ${quote.number})`, "/tasks");
+    }
   }
   return { quote: updated, intervention };
 }

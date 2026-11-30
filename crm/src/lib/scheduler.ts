@@ -6,6 +6,8 @@ import { archiveCallsToDrive } from "@/lib/drive-archive";
 import { enrichLinkedInBatch } from "@/lib/linkedin";
 import { ingestEmailLeads, ingestWebsiteLeads, revalueOpenDeals } from "@/lib/lead-ingest";
 import { sendDueFollowUps } from "@/lib/lead-followups";
+import { disabledAutomations } from "@/lib/automations";
+import { AUTOMATION_RULES, ruleEnabled } from "@/lib/automation-rules";
 
 const LEASE_ID = "outreach";
 const LEASE_MS = 25 * 60_000; // a cycle may include AI generations; overlapping ticks are simply skipped
@@ -27,7 +29,14 @@ export async function runOutreachCycle() {
   if (!(await acquireLease(now))) return { skipped: true as const };
   const result: Record<string, unknown> = { startedAt: now.toISOString() };
   // Each step is isolated: a failing integration never blocks the others.
+  // Interrupteurs de /automations : une étape coupée est sautée et notée « disabled ».
+  const disabled = await disabledAutomations();
   const step = async (name: string, fn: () => Promise<unknown>) => {
+    const rule = AUTOMATION_RULES.find((r) => r.step === name);
+    if (rule && !ruleEnabled(disabled, rule.id)) {
+      result[name] = { disabled: true };
+      return;
+    }
     try {
       result[name] = await fn();
     } catch (e) {
