@@ -638,6 +638,7 @@ model OutreachAccount {
   name              String
   channel           OutreachChannel
   kind              String            @default("OUTREACH") // OUTREACH (cold prospecting) | TEAM (client/relation mail)
+  shared            Boolean           @default(false) // TEAM uniquement : visible et utilisable par toute l'équipe (ex. contact@)
   provider          String // smtp, linkedin-manual
   config            Json // credentials / settings
   warmupMode        Boolean           @default(true)

@@ -11,8 +11,13 @@ import type { Quote, QuoteLine } from "@prisma/client";
  * une boîte « équipe » partagée. Jamais une boîte de prospection à froid si une autre existe.
  */
 export async function pickSendingAccount(userId: string) {
-  const accounts = await prisma.outreachAccount.findMany({ where: { channel: "EMAIL", active: true, provider: "smtp" }, orderBy: { createdAt: "asc" } });
-  const score = (a: (typeof accounts)[number]) => (a.ownerId === userId ? 4 : 0) + (a.kind === "TEAM" ? 2 : 0) + (a.isDefault ? 1 : 0);
+  // Devis = courrier client : d'abord la boîte d'équipe partagée (contact@), puis une boîte d'équipe de
+  // l'utilisateur, puis ses autres boîtes. Jamais la boîte personnelle d'un autre utilisateur.
+  const accounts = await prisma.outreachAccount.findMany({
+    where: { channel: "EMAIL", active: true, provider: "smtp", OR: [{ ownerId: userId }, { kind: "TEAM", shared: true }] },
+    orderBy: { createdAt: "asc" },
+  });
+  const score = (a: (typeof accounts)[number]) => (a.kind === "TEAM" && a.shared ? 8 : 0) + (a.ownerId === userId ? 4 : 0) + (a.kind === "TEAM" ? 2 : 0) + (a.isDefault ? 1 : 0);
   return accounts.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 

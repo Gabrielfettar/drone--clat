@@ -22,6 +22,8 @@ export const mailboxConfigSchema = z.object({
 export const mailboxSchema = z.object({
   name: z.string().trim().min(1).max(120),
   kind: z.enum(["OUTREACH", "TEAM"]).default("OUTREACH"),
+  /** Boîte d'équipe partagée (ex. contact@) : tous les utilisateurs de la messagerie la lisent et y répondent. */
+  shared: z.boolean().default(false),
   config: mailboxConfigSchema,
   warmupMode: z.boolean().default(true),
   dailyQuota: z.coerce.number().int().min(1).max(2000).default(40),

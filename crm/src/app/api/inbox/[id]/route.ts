@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
+import { inboxMessageWhere } from "@/lib/inbox-access";
 import type { Role } from "@prisma/client";
 
 const schema = z.object({ read: z.boolean() });
@@ -14,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
   const { id } = await params;
-  const result = await prisma.inboxMessage.updateMany({ where: { id, ownerId: session.user.id }, data: { read: parsed.data.read } });
+  const result = await prisma.inboxMessage.updateMany({ where: { AND: [{ id }, inboxMessageWhere(session.user.id)] }, data: { read: parsed.data.read } });
   if (!result.count) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

@@ -4,6 +4,7 @@ import { Inbox, Mail, MailOpen, Send, Users, Settings2, ExternalLink, Flame, Pap
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
+import { inboxAccountWhere, inboxMessageWhere } from "@/lib/inbox-access";
 import { readMailbox } from "@/lib/mailbox";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -36,10 +37,10 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   };
 
   const kind = sp.kind === "TEAM" ? "TEAM" : "OUTREACH";
-  const accounts = await prisma.outreachAccount.findMany({ where: { ownerId, channel: "EMAIL", kind }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
+  const visible = inboxMessageWhere(ownerId);
+  const accounts = await prisma.outreachAccount.findMany({ where: { ...inboxAccountWhere(ownerId), channel: "EMAIL", kind }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
   const where: Prisma.InboxMessageWhereInput = {
-    ownerId,
-    account: { kind },
+    AND: [visible, { account: { kind } }],
     ...(sp.account ? { accountId: sp.account } : {}),
     ...(filter === "sent" ? { direction: "OUT" } : { direction: "IN" }),
     ...(filter === "unread" ? { read: false } : {}),
@@ -53,13 +54,13 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       select: { id: true, fromName: true, fromEmail: true, toEmail: true, subject: true, snippet: true, receivedAt: true, read: true, direction: true, isWarmup: true, leadId: true, accountId: true, messageId: true, _count: { select: { attachments: true } } },
     }),
     prisma.inboxMessage.count({ where }),
-    prisma.inboxMessage.count({ where: { ownerId, direction: "IN", read: false, isWarmup: false, account: { kind } } }),
-    prisma.inboxMessage.count({ where: { ownerId, direction: "IN", leadId: { not: null }, account: { kind } } }),
+    prisma.inboxMessage.count({ where: { AND: [visible, { account: { kind } }], direction: "IN", read: false, isWarmup: false } }),
+    prisma.inboxMessage.count({ where: { AND: [visible, { account: { kind } }], direction: "IN", leadId: { not: null } } }),
   ]);
 
   const selected = sp.m
     ? await prisma.inboxMessage.findFirst({
-        where: { id: sp.m, ownerId },
+        where: { AND: [{ id: sp.m }, visible] },
         include: {
           account: true,
           lead: { select: { id: true, firstName: true, lastName: true, companyName: true, status: true, sequenceEnrollments: { select: { status: true, sequence: { select: { id: true, name: true } } } } } },
@@ -86,7 +87,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const thread = selected
     ? await prisma.inboxMessage.findMany({
         where: {
-          ownerId, id: { not: selected.id },
+          AND: [visible],
+          id: { not: selected.id },
           OR: selected.leadId ? [{ leadId: selected.leadId }] : [{ fromEmail: correspondent }, { toEmail: { contains: correspondent } }],
         },
         orderBy: { receivedAt: "desc" }, take: 20,
