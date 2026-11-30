@@ -23,12 +23,12 @@ export function ConsentBanner() {
   const choose = (ads: boolean) => { saveConsent(ads); setOpen(false); };
 
   return (
-    <div className="consent" role="dialog" aria-live="polite" aria-label="Cookies publicitaires">
-      <p className="consent-text">
+    <div className="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookies publicitaires">
+      <p className="cookie-banner-text">
         Avec votre accord, nous utilisons le Pixel de Meta (Facebook, Instagram) pour mesurer l’efficacité de nos publicités et les montrer aux bonnes personnes.
         Sans accord, rien n’est déposé et le site fonctionne de la même façon. <Link href="/cookies/">En savoir plus</Link>
       </p>
-      <div className="consent-actions">
+      <div className="cookie-banner-actions">
         <button type="button" className="btn btn--ghost" onClick={() => choose(false)}>Refuser</button>
         <button type="button" className="btn btn--ghost" onClick={() => choose(true)}>Accepter</button>
       </div>
