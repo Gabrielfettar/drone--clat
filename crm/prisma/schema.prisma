@@ -35,6 +35,7 @@ model User {
   phone          String?
   isActive       Boolean   @default(true)
   lastLoginAt    DateTime?
+  voiceCallerId  String? // numéro affiché aux prospects quand cette personne appelle depuis le CRM
 
   // Profil terrain (pilotes, équipes de nettoyage, prestataires)
   isContractor      Boolean  @default(false) // prestataire externe (sinon salarié)

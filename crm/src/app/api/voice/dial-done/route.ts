@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /** Fin d'appel (Twilio) : durée et issue technique, en attendant la qualification de l'appelant. */
 export async function POST(req: Request) {
   const p = await formParams(req);
-  if (!isFromTwilio(req, p)) return new Response("Signature Twilio invalide", { status: 403 });
+  if (!(await isFromTwilio(req, p))) return new Response("Signature Twilio invalide", { status: 403 });
   const id = new URL(req.url).searchParams.get("c");
   const call = id ? await prisma.call.findUnique({ where: { id }, include: { lead: { select: { firstName: true, lastName: true } } } }) : null;
   if (!call) return twiml("<Hangup/>");

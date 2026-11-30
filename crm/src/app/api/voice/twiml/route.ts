@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { defaultCallerId, formParams, isFromTwilio, normalizeE164, publicBaseUrl, twiml, xmlEscape } from "@/lib/voice";
+import { callerIdFor, formParams, isFromTwilio, normalizeE164, publicBaseUrl, twiml, voiceSettings, xmlEscape } from "@/lib/voice";
 import type { Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ const say = (text: string) => twiml(`<Say language="fr-FR">${xmlEscape(text)}</S
  */
 export async function POST(req: Request) {
   const p = await formParams(req);
-  if (!isFromTwilio(req, p)) return new Response("Signature Twilio invalide", { status: 403 });
+  if (!(await isFromTwilio(req, p))) return new Response("Signature Twilio invalide", { status: 403 });
   const userId = (p.From ?? "").replace(/^client:/, "");
   const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, isActive: true } }) : null;
   if (!user?.isActive || !can(user.role as Role, "call.log")) return say("Utilisateur non autorisé.");
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const lead = p.leadId ? await prisma.lead.findFirst({ where: { id: p.leadId, ...(user.role === "SALES" ? { ownerId: user.id } : {}) }, select: { id: true, phone: true } }) : null;
   const to = normalizeE164(lead?.phone);
   if (!lead || !to) return say("Numéro du prospect introuvable ou invalide.");
-  const callerId = defaultCallerId();
+  const callerId = await callerIdFor(user.id, await voiceSettings());
   if (!callerId) return say("Numéro affiché non configuré.");
 
   const call = await prisma.call.upsert({

@@ -163,17 +163,27 @@ test("téléphone intégré : numéros au format international, issue technique 
 
 test("téléphone intégré : seules les requêtes signées par Twilio sont acceptées", async () => {
   const twilio = (await import("twilio")).default;
-  const { isFromTwilio } = await import("./voice");
-  process.env.TWILIO_ACCOUNT_SID = "ACtest"; process.env.TWILIO_AUTH_TOKEN = "jeton-de-test"; process.env.NEXTAUTH_URL = "https://crm.exemple.fr/";
-  delete process.env.TWILIO_VALIDATE;
+  const { validSignature } = await import("./voice");
+  process.env.NEXTAUTH_URL = "https://crm.exemple.fr/";
   const params = { CallSid: "CA123", From: "client:user1", leadId: "lead1" };
   const url = "https://crm.exemple.fr/api/voice/twiml";
   const good = twilio.getExpectedTwilioSignature("jeton-de-test", url, params);
   // Derrière le proxy Railway, l'URL vue par l'app est interne : on vérifie bien sur l'URL publique
   const req = (sig?: string) => new Request("http://0.0.0.0:8080/api/voice/twiml", { method: "POST", headers: sig ? { "x-twilio-signature": sig } : {} });
-  assert.equal(isFromTwilio(req(good), params), true);
-  assert.equal(isFromTwilio(req(good), { ...params, leadId: "autre" }), false, "paramètre modifié");
-  assert.equal(isFromTwilio(req("faux"), params), false);
-  assert.equal(isFromTwilio(req(), params), false, "sans signature");
-  delete process.env.TWILIO_ACCOUNT_SID; delete process.env.TWILIO_AUTH_TOKEN; delete process.env.NEXTAUTH_URL;
+  assert.equal(validSignature("jeton-de-test", req(good), params), true);
+  assert.equal(validSignature("jeton-de-test", req(good), { ...params, leadId: "autre" }), false, "paramètre modifié");
+  assert.equal(validSignature("autre-jeton", req(good), params), false, "jeton d'un autre compte");
+  assert.equal(validSignature("jeton-de-test", req("faux"), params), false);
+  assert.equal(validSignature("jeton-de-test", req(), params), false, "sans signature");
+  assert.equal(validSignature("", req(good), params), false, "sans compte réglé");
+  delete process.env.NEXTAUTH_URL;
+});
+
+test("téléphone intégré : format des identifiants Twilio saisis dans le CRM", async () => {
+  const { isAccountSid, isAuthToken } = await import("./voice");
+  assert.equal(isAccountSid(`AC${"a1".repeat(16)}`), true);
+  assert.equal(isAccountSid(`SK${"a1".repeat(16)}`), false, "une clé API n'est pas un compte");
+  assert.equal(isAccountSid("AC123"), false);
+  assert.equal(isAuthToken("0f".repeat(16)), true);
+  assert.equal(isAuthToken("trop-court"), false);
 });

@@ -34,6 +34,8 @@ export const PERMISSIONS = {
 
   // Calls
   "call.log": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  // Compte Twilio du téléphone intégré : réglable par toute personne qui appelle
+  "voice.configure": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "call.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
 
   // Campaigns

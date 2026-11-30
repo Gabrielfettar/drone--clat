@@ -12,7 +12,7 @@ import { LeadsPagination } from "@/components/leads/leads-pagination";
 import { LinkedInExport } from "@/components/leads/linkedin-export";
 import { SendToDialerButton } from "@/components/leads/send-to-dialer-button";
 import { CallSessionButton } from "@/components/voice/call-button";
-import { defaultCallerId, voiceConfigured } from "@/lib/voice";
+import { voiceReady } from "@/lib/voice";
 import { CLIENT_TYPE_META } from "@/lib/constants";
 import { LeadStatusBadge } from "@/components/leads/lead-status-badge";
 import { LEAD_STATUS_META, LEAD_STATUSES } from "@/lib/constants";
@@ -198,6 +198,8 @@ export default async function LeadsPage({
     }
   }
 
+  const voiceOn = await voiceReady(session?.user?.id).catch(() => false);
+
   // Dernières demandes (particuliers compris) : la vue de travail quotidienne
   let recentLeads: any[] = [];
   if (!params.q && !params.sector && !params.nafSector && !params.civility && page === 1) {
@@ -227,7 +229,7 @@ export default async function LeadsPage({
                 <p className="text-sm font-semibold">Dernières demandes et prospects actifs</p>
                 <p className="text-xs text-muted-foreground">Particuliers et pros, du plus récent au plus ancien.</p>
               </div>
-              {can(role, "call.log") && (voiceConfigured() && defaultCallerId()
+              {can(role, "call.log") && (voiceOn
                 ? <CallSessionButton targets={recentLeads.filter((l) => l.phone).map((l) => ({ leadId: l.id, name: `${l.firstName ?? ""} ${l.lastName === "—" ? "" : l.lastName ?? ""}`.trim() || l.companyName || "Prospect", phone: l.phone, company: l.companyName }))} />
                 : <SendToDialerButton leadIds={recentLeads.filter((l) => l.phone).map((l) => l.id)} label="Appeler cette liste" name={`Prospects actifs ${new Date().toLocaleDateString("fr-FR")}`} />)}
             </div>

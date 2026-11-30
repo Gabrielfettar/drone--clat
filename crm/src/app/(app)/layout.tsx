@@ -5,7 +5,7 @@ import { Topbar } from "@/components/layout/topbar";
 import { NewLeadCelebration } from "@/components/leads/new-lead-celebration";
 import { VoiceProvider } from "@/components/voice/voice-provider";
 import { can } from "@/lib/permissions";
-import { defaultCallerId, voiceConfigured } from "@/lib/voice";
+import { voiceReady } from "@/lib/voice";
 import type { Role } from "@prisma/client";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   };
 
   // Téléphone intégré : actif si Twilio est réglé et que le rôle peut appeler
-  const voice = voiceConfigured() && Boolean(defaultCallerId()) && can(user.role, "call.log");
+  const voice = can(user.role, "call.log") && (await voiceReady(session.user.id));
 
   return (
     <VoiceProvider enabled={voice}>
