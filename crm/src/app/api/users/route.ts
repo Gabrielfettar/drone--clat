@@ -36,6 +36,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Mot de passe min 8 caractères" }, { status: 400 });
   }
 
+  const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY", "FIELD"];
+  if (body.role !== undefined && body.role !== "" && !ROLES.includes(body.role)) {
+    return NextResponse.json({ error: "Rôle inconnu" }, { status: 400 });
+  }
+  // Seul un super-administrateur peut en nommer un autre.
+  if (body.role === "SUPER_ADMIN" && session.user.role !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "Réservé au super-administrateur" }, { status: 403 });
+  }
+
   const existing = await prisma.user.findUnique({ where: { email: body.email } });
   if (existing) return NextResponse.json({ error: "Email déjà utilisé" }, { status: 409 });
 

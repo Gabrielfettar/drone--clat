@@ -15,7 +15,7 @@ export function GET() {
     `> ${site.description}`,
     '',
     'Drone Éclat est une entreprise française d’entretien de bâtiments par drone : démoussage et nettoyage de toitures, nettoyage de façades et de bardages, pour particuliers et professionnels. Le drone est relié au sol par un tuyau d’eau ; personne ne monte sur la toiture.',
-    `Base : ${site.base.city} (${site.base.department}).${site.base.pending ? ' Secteur d’intervention en cours de validation.' : ''}`,
+    `Base : ${site.base.city} (${site.base.department}). Rayon d’intervention : ${site.serviceRadiusKm.value} km autour de ${site.base.city}.`,
     'Devis : étude gratuite sur photos, sans prix automatique.',
     isKnown(site.phone) ? `Téléphone : ${site.phone.value}` : '',
     isKnown(site.email) ? `E-mail : ${site.email.value}` : '',

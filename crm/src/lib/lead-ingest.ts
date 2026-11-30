@@ -314,6 +314,8 @@ export type WebsiteLead = {
   postalCode?: string; city?: string; address?: string; clientType?: string; building?: string; service?: string;
   surface?: number | string; material?: string; height?: string; condition?: string; access?: string; message?: string;
   photosUrl?: string; notes?: string[] | string; source?: string;
+  /** Origine de la visite, calculée par le site (ex. « Google Ads », « Recherche (google.fr) »). */
+  acquisition?: string; utmCampaign?: string; utmTerm?: string; landing?: string;
 };
 
 /** Sépare « MATHIEU Marie-Noëlle » / « Sarah Catteau » en prénom et nom. */
@@ -348,6 +350,7 @@ export async function ingestWebsiteLead(w: WebsiteLead) {
     w.photosUrl && `Photos : ${w.photosUrl}`,
     notes && `Diagnostic automatique du site :\n${notes}`,
     w.source && `Page d'origine : ${w.source}`,
+    w.acquisition && `Source d'acquisition : ${[w.acquisition, w.utmCampaign && `campagne « ${w.utmCampaign} »`, w.utmTerm && `mot-clé « ${w.utmTerm} »`, w.landing && `page d'entrée ${w.landing}`].filter(Boolean).join(", ")}`,
   ].filter(Boolean).join("\n");
 
   if (existing) {

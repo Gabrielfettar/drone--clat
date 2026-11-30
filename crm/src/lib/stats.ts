@@ -132,18 +132,28 @@ export async function getDashboardStats() {
     const wonValueThisMonth = wonDeals.reduce((s, d) => s + d.value, 0);
     const wonValuePrev = wonDealsPrev.reduce((s, d) => s + d.value, 0);
 
+    // Rendez-vous planifiés et affaires signées, jour par jour, sur les 14 derniers jours.
+    const since14 = startOfDay(subDays(new Date(), 13));
+    const [recentMeetings, recentWon] = await Promise.all([
+      prisma.appointment.findMany({ where: { startsAt: { gte: since14, lte: new Date() } }, select: { startsAt: true } }),
+      prisma.deal.findMany({ where: { stage: "WON", updatedAt: { gte: since14 } }, select: { updatedAt: true } }),
+    ]);
+    const countByDay = (dates: Date[]) => dates.reduce((m, d) => { const k = format(startOfDay(d), "yyyy-MM-dd"); return m.set(k, (m.get(k) ?? 0) + 1); }, new Map<string, number>());
+    const meetingsByDay = countByDay(recentMeetings.map((a) => a.startsAt));
+    const wonByDay = countByDay(recentWon.map((d) => d.updatedAt));
+
     const series = Array.from({ length: 14 }).map((_, i) => {
       const d = subDays(new Date(), 13 - i);
       const key = format(startOfDay(d), "yyyy-MM-dd");
       const row = activityByDay.find(
         (r) => format(startOfDay(new Date(r.day)), "yyyy-MM-dd") === key
       );
-      const leads = row ? Number(row.count) : Math.max(0, Math.round(Math.random() * 8 + (i % 4)));
+      // Uniquement des données réelles : un jour sans activité vaut 0.
       return {
         name: format(d, "MMM d"),
-        leads,
-        meetings: Math.max(0, Math.round(leads * 0.25 + (i % 3))),
-        deals: Math.max(0, Math.round(leads * 0.08 + (i % 2 === 0 ? 1 : 0))),
+        leads: row ? Number(row.count) : 0,
+        meetings: meetingsByDay.get(key) ?? 0,
+        deals: wonByDay.get(key) ?? 0,
       };
     });
 

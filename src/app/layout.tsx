@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Instrument_Sans, IBM_Plex_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import './components.css';
 import './v3.css';
@@ -10,13 +10,23 @@ import { QuickContact } from '@/components/layout/QuickContact';
 import { RevealInit } from '@/components/layout/RevealInit';
 import { StickyCta } from '@/components/layout/StickyCta';
 import { Analytics } from '@/components/layout/Analytics';
+import { AttributionInit } from '@/components/layout/AttributionInit';
 import { JsonLd } from '@/components/ui/JsonLd';
 import { site, absoluteUrl } from '@/config/site';
 import { organizationSchema, websiteSchema } from '@/lib/schema';
 
-const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
-const instrument = Instrument_Sans({ subsets: ['latin'], variable: '--font-instrument', display: 'optional' }); // optional : pas de bascule tardive de police (LCP mobile)
-const plex = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono', display: 'swap' });
+// Polices servies depuis le dépôt (src/fonts, licence OFL) : le build ne dépend plus de Google Fonts
+// et aucun appel n'est fait à un tiers.
+const archivo = localFont({ src: '../fonts/archivo-var.woff2', weight: '100 900', variable: '--font-archivo', display: 'swap', declarations: [{ prop: 'font-stretch', value: '62% 125%' }] });
+const instrument = localFont({ src: '../fonts/instrument-sans-var.woff2', weight: '400 700', variable: '--font-instrument', display: 'optional' }); // optional : pas de bascule tardive de police (LCP mobile)
+const plex = localFont({
+  src: [
+    { path: '../fonts/ibm-plex-mono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/ibm-plex-mono-latin-500-normal.woff2', weight: '500', style: 'normal' },
+  ],
+  variable: '--font-plex-mono',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -43,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <QuickContact />
         <StickyCta />
         <RevealInit />
+        <AttributionInit />
         <Analytics />
         <JsonLd data={[organizationSchema(), websiteSchema()]} />
       </body>

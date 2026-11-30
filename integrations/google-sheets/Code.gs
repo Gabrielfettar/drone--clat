@@ -56,6 +56,9 @@ function doPost(e) {
       'Photos': photosUrl,
       'Diagnostic auto': (lead.notes || []).join('\n'),
       "Page d'origine": lead.source,
+      'Source': lead.acquisition,
+      'Campagne': lead.utmCampaign,
+      "Page d'entrée": lead.landing,
     };
     sheet.appendRow(headers.map(function (h) { return values[h] !== undefined && values[h] !== null ? values[h] : ''; }));
     lock.releaseLock();

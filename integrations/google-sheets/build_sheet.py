@@ -8,7 +8,7 @@ from openpyxl.formatting.rule import FormulaRule
 NAVY, BLUE, MIST = '0A1F37', '0091EB', 'EEF3F7'
 HEAD = ['Reçu le', 'Référence', 'Statut', 'Priorité', 'Nom', 'Téléphone', 'E-mail', 'Code postal', 'Commune', 'Adresse',
         'Type de client', 'Bâtiment', 'Intervention', 'Surface (m²)', 'Matériau', 'Hauteur', 'État', 'Accès', 'Message',
-        'Photos', 'Diagnostic auto', "Page d'origine", 'Responsable', 'Prochaine action', 'Date de relance', 'Montant devis (€ HT)', 'Notes internes']
+        'Photos', 'Diagnostic auto', "Page d'origine", 'Source', 'Campagne', "Page d'entrée", 'Responsable', 'Prochaine action', 'Date de relance', 'Montant devis (€ HT)', 'Notes internes']
 WIDTH = {'Reçu le': 17, 'Référence': 19, 'Statut': 16, 'Priorité': 10, 'Nom': 20, 'Téléphone': 15, 'E-mail': 26, 'Code postal': 11,
          'Commune': 16, 'Adresse': 26, 'Type de client': 14, 'Bâtiment': 20, 'Intervention': 26, 'Message': 36, 'Photos': 16,
          'Diagnostic auto': 40, "Page d'origine": 22, 'Prochaine action': 24, 'Notes internes': 36}

@@ -168,7 +168,7 @@ export default function Home() {
       {/* 9. Équipe, en une ligne */}
       <section className="section section--tight team-wow" aria-labelledby="team-title">
         <div className="container team-wow-inner">
-          <h2 id="team-title" className="h-2" data-reveal>Des pilotes <span className="accent">certifiés CATS.</span> Une équipe au sol.</h2>
+          <h2 id="team-title" className="h-2" data-reveal>Un télépilote <span className="accent">aux commandes.</span> Une équipe au sol.</h2>
           <ul className="team-chips" data-reveal style={{ ['--i' as string]: 1 }}>
             {team.map((m) => <li key={m.slug}><Icon name="users" size={18} />{m.role}</li>)}
           </ul>

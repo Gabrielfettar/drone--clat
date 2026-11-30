@@ -84,7 +84,7 @@ export default function ConfidentialitePage() {
             <p>Vos données sont destinées à l’équipe {site.name} chargée de l’étude et de l’intervention. Elles transitent par des prestataires techniques qui agissent pour notre compte (sous-traitants au sens du RGPD) :</p>
             <ul>
               <li><strong>Resend</strong>, service d’envoi d’e-mails : votre demande et vos photos nous sont transmises par e-mail via ce service. Resend est une société établie aux États-Unis ; les garanties encadrant ce transfert hors de l’Union européenne <Todo label="à vérifier" /> seront précisées ici.</li>
-              <li><strong>L’hébergeur du site</strong> : Vercel Inc. <Todo label="proposition, à confirmer" />.</li>
+              <li><strong>L’hébergeur du site</strong> : Railway Corporation (railway.com) <Todo label="coordonnées de l’hébergeur à compléter" />.</li>
               <li><strong>Notre messagerie professionnelle</strong>, où les demandes sont reçues : <Todo />.</li>
             </ul>
             <p>Si votre chantier nécessite l’intervention d’un couvreur, nous vous communiquons ses coordonnées : nous ne lui transmettons les vôtres qu’avec votre accord.</p>

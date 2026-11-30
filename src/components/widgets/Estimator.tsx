@@ -6,6 +6,7 @@ import {
   leadSchema, preliminaryNotes, type Lead,
 } from '@/lib/lead';
 import { track } from '@/components/layout/Analytics';
+import { captureAttribution } from '@/lib/attribution';
 
 type Data = Record<string, string>;
 type Errors = Record<string, string>;
@@ -13,8 +14,20 @@ type Errors = Record<string, string>;
 const STEPS = [
   { key: 'project', title: 'Votre projet', fields: ['building', 'service', 'postalCode', 'city'] },
   { key: 'photos', title: 'Photos et précisions', fields: ['surface', 'material', 'height', 'condition', 'access', 'message'] },
-  { key: 'contact', title: 'Où vous envoyer l’étude ?', fields: ['name', 'phone', 'email', 'consent'] },
+  { key: 'contact', title: 'Où vous envoyer l’étude ?', fields: ['name', 'phone', 'email'] },
+  { key: 'recap', title: 'Vérifiez et envoyez', fields: ['consent'] },
 ] as const;
+
+/** Brouillon : les réponses (jamais les photos) sont gardées dans l'onglet le temps de la visite, pour ne rien perdre en cas de rechargement. */
+const DRAFT_KEY = 'de-devis-brouillon';
+const DRAFT_FIELDS = ['building', 'service', 'postalCode', 'city', 'surface', 'material', 'height', 'condition', 'access', 'message', 'name', 'phone', 'email'];
+function readDraft(): { data: Data; step: number } | null {
+  try { const j = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null'); return j && typeof j.data === 'object' ? { data: j.data, step: Number(j.step) || 0 } : null; } catch { return null; }
+}
+function writeDraft(data: Data, step: number) {
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step, data: Object.fromEntries(DRAFT_FIELDS.filter((k) => data[k]).map((k) => [k, data[k]])) })); } catch { /* stockage indisponible : on continue sans brouillon */ }
+}
+function clearDraft() { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* rien à faire */ } }
 
 const serviceFromSlug: Record<string, (typeof SERVICES)[number]> = {
   'demoussage-toiture-drone': 'Démoussage / traitement de toiture',
@@ -49,7 +62,8 @@ function Choices({ name, options, value, onChange, error }: { name: string; opti
 }
 
 /**
- * Demande d'étude en 3 étapes courtes (projet, photos facultatives, coordonnées), sans jamais afficher de prix.
+ * Demande d'étude en 4 étapes courtes (projet, photos facultatives, coordonnées, récapitulatif), sans jamais afficher de prix.
+ * Brouillon gardé dans l'onglet, origine de la visite jointe à l'envoi, événements de mesure à chaque étape.
  * Envoi réel vers /api/devis (multipart, photos comprises).
  */
 export function Estimator() {
@@ -58,10 +72,13 @@ export function Estimator() {
   const [data, setData] = useState<Data>({});
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<{ s: 'idle' | 'sending' | 'ok' | 'error'; msg?: string; ref?: string }>({ s: 'idle' });
+  const [status, setStatus] = useState<{ s: 'idle' | 'sending' | 'ok' | 'error'; msg?: string; ref?: string; ack?: boolean }>({ s: 'idle' });
   const started = useRef(Date.now());
   const head = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+  const [restored, setRestored] = useState(false);
+  const hydrated = useRef(false);
+  const progress = useRef({ started: false, done: false, step: 0 });
 
   // Préremplissage depuis l'URL (?service=…&cp=…), utilisé par les CTA contextuels.
   useEffect(() => {
@@ -69,13 +86,28 @@ export function Estimator() {
     const s = q.get('service'), cp = q.get('cp'), b = q.get('batiment');
     const buildingFromParam: Record<string, (typeof BUILDINGS)[number]> = { pro: 'Bâtiment professionnel', agricole: 'Bâtiment agricole', immeuble: 'Immeuble', maison: 'Maison individuelle', patrimoine: 'Monument / bâtiment patrimonial' };
     const ville = q.get('ville');
-    setData((d) => ({ ...d, ...(s && serviceFromSlug[s] ? { service: serviceFromSlug[s] } : {}), ...(cp && /^\d{5}$/.test(cp) ? { postalCode: cp } : {}), ...(b && buildingFromParam[b] ? { building: buildingFromParam[b] } : {}), ...(ville ? { city: ville.slice(0, 80) } : {}), source: (document.referrer && new URL(document.referrer).origin === location.origin ? new URL(document.referrer).pathname : location.pathname + location.search).slice(0, 200) }));
+    const draft = readDraft();
+    if (draft && Object.keys(draft.data).length) { setRestored(true); setStep(Math.min(Math.max(draft.step, 0), 2)); progress.current.started = true; }
+    hydrated.current = true;
+    setData((d) => ({ ...d, ...(draft?.data ?? {}), ...(s && serviceFromSlug[s] ? { service: serviceFromSlug[s] } : {}), ...(cp && /^\d{5}$/.test(cp) ? { postalCode: cp } : {}), ...(b && buildingFromParam[b] ? { building: buildingFromParam[b] } : {}), ...(ville ? { city: ville.slice(0, 80) } : {}), source: (document.referrer && new URL(document.referrer).origin === location.origin ? new URL(document.referrer).pathname : location.pathname + location.search).slice(0, 200) }));
   }, []);
 
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     head.current?.focus();
   }, [step]);
+
+  // Sauvegarde du brouillon à chaque changement, une fois le brouillon précédent relu.
+  useEffect(() => { if (hydrated.current && status.s !== 'ok') writeDraft(data, step); progress.current.step = step; }, [data, step, status.s]);
+
+  // Abandon : une seule mesure, au départ de la page, si le parcours a été commencé sans être envoyé.
+  useEffect(() => {
+    const leave = () => { const p = progress.current; if (p.started && !p.done) { p.done = true; track('devis_abandon', { etape: STEPS[p.step].key }); } };
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, []);
+
+  function restart() { clearDraft(); setData((d) => ({ source: d.source ?? '' })); setFiles([]); setErrors({}); setStep(0); setRestored(false); }
 
   const set = (k: string, v: string) => { setData((d) => ({ ...d, [k]: v })); setErrors((e) => { const n = { ...e }; delete n[k]; return n; }); };
 
@@ -88,15 +120,17 @@ export function Estimator() {
       if (!r.success && !(optional && (data[f] === undefined || data[f] === ''))) errs[f] = r.error.issues[0].message;
     }
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+    return errs;
   }
 
   function next() {
-    if (!validate(STEPS[step].fields)) {
+    if (Object.keys(validate(STEPS[step].fields)).length) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.est [aria-invalid="true"]')?.focus());
       return;
     }
     if (step === 0) track('devis_start');
+    progress.current.started = true;
+    track('devis_etape', { etape: STEPS[step].key });
     setStep((s) => Math.min(STEPS.length - 1, s + 1));
   }
 
@@ -117,17 +151,19 @@ export function Estimator() {
 
   async function submit() {
     const all = STEPS.flatMap((s) => s.fields);
-    if (!validate(all)) { const bad = STEPS.findIndex((s) => s.fields.some((f) => errors[f])); if (bad >= 0) setStep(bad); return; }
+    const errs = validate(all);
+    if (Object.keys(errs).length) { const bad = STEPS.findIndex((s) => s.fields.some((f) => errs[f])); if (bad >= 0) setStep(bad); return; }
     setStatus({ s: 'sending' });
     const fd = new FormData();
     Object.entries(data).forEach(([k, v]) => v !== '' && fd.append(k, v));
+    Object.entries(captureAttribution()).forEach(([k, v]) => v && fd.append(k, v));
     for (const f of files) fd.append('photos', await shrink(f));
-    fd.append('_t', String(started.current));
+    fd.append('_e', String(Date.now() - started.current));
     fd.append('website', (document.getElementById(`${id}-website`) as HTMLInputElement | null)?.value ?? '');
     try {
       const r = await fetch('/api/devis', { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) { setStatus({ s: 'ok', ref: j.ref }); track('devis_submit', { service: data.service ?? '' }); head.current?.focus(); return; }
+      if (r.ok && j.ok) { progress.current.done = true; clearDraft(); setStatus({ s: 'ok', ref: j.ref, ack: j.ack === true }); track('devis_submit', { service: data.service ?? '' }); head.current?.focus(); return; }
       if (j.fields) setErrors(j.fields);
       setStatus({ s: 'error', msg: j.error || 'Envoi impossible. Réessayez dans un instant.' });
     } catch {
@@ -144,7 +180,7 @@ export function Estimator() {
       <div className="est est--done" aria-live="polite">
         <div className="est-check" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M10 21l7 7 14-15" /></svg></div>
         <h2 ref={head} tabIndex={-1} className="h-2">Demande bien reçue.</h2>
-        <p className="lede">Votre référence : <strong className="mono">{status.ref}</strong>. Nous étudions vos informations et revenons vers vous sous 48 h ouvrées, par téléphone ou par e-mail.</p>
+        <p className="lede">Votre référence : <strong className="mono">{status.ref}</strong>.{status.ack ? ' Un e-mail récapitulatif vient de vous être envoyé.' : ''} Nous étudions vos informations et revenons vers vous sous 48 h ouvrées, par téléphone ou par e-mail.</p>
         <ul className="ticks">
           <li>Vos photos et coordonnées ne servent qu’à préparer l’étude.</li>
           <li>Aucun engagement : le devis est gratuit.</li>
@@ -177,6 +213,7 @@ export function Estimator() {
       </div>
 
       <h2 ref={head} tabIndex={-1} className="h-3 est-title">{cur.title}</h2>
+      {restored && <p className="notice est-restored">Nous avons retrouvé vos réponses. <button type="button" className="link-btn" onClick={restart}>Tout effacer et recommencer</button></p>}
 
       {/* champ piège anti-robots, invisible pour les humains */}
       <div aria-hidden="true" className="hp"><label htmlFor={`${id}-website`}>Site web</label><input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" /></div>
@@ -250,18 +287,36 @@ export function Estimator() {
               <div className="field"><label htmlFor={`${id}-name`}>Nom</label><input className="input" autoComplete="name" {...inputProps('name')} />{err('name')}</div>
               <div className="field"><label htmlFor={`${id}-phone`}>Téléphone</label><input className="input" type="tel" autoComplete="tel" {...inputProps('phone')} />{err('phone')}</div>
               <div className="field est-full"><label htmlFor={`${id}-email`}>E-mail</label><input className="input" type="email" autoComplete="email" {...inputProps('email')} />{err('email')}</div>
-              <div className="field est-full">
-                <label className="consent">
-                  <input type="checkbox" checked={data.consent === 'on'} onChange={(e) => set('consent', e.target.checked ? 'on' : '')} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? `${id}-consent-e` : undefined} />
-                  <span>J’accepte que Drone Éclat utilise ces informations pour étudier ma demande et me recontacter. <Link href="/confidentialite/">Politique de confidentialité</Link></span>
-                </label>
-                {err('consent')}
-              </div>
             </div>
+            <p className="hint">Vos coordonnées servent uniquement à traiter votre demande.</p>
+          </div>
+        )}
+        {cur.key === 'recap' && (
+          <div className="est-stack">
+            <dl className="recap">
+              {([
+                ['Intervention', data.service, 0], ['Bâtiment', data.building, 0], ['Commune', [data.postalCode, data.city].filter(Boolean).join(' '), 0],
+                ['Surface estimée', data.surface ? `${data.surface} m²` : '', 1], ['Matériau', data.material, 1], ['Hauteur', data.height, 1], ['État', data.condition, 1], ['Accès', data.access, 1],
+                ['Photos', files.length ? `${files.length} photo${files.length > 1 ? 's' : ''}` : 'Aucune (facultatif)', 1], ['Message', data.message, 1],
+                ['Nom', data.name, 2], ['Téléphone', data.phone, 2], ['E-mail', data.email, 2],
+              ] as const).filter(([, v]) => v).map(([k, v, st]) => (
+                <div key={k} className="recap-row">
+                  <dt>{k}</dt>
+                  <dd><span>{v}</span> <button type="button" className="link-btn" onClick={() => setStep(st)} aria-label={`Modifier : ${k}`}>Modifier</button></dd>
+                </div>
+              ))}
+            </dl>
             <div className="diag">
-              <p className="mono diag-label">Votre demande · {data.service} · {data.postalCode} {data.city}{files.length ? ` · ${files.length} photo(s)` : ''}</p>
+              <p className="mono diag-label">Diagnostic préliminaire</p>
               <ul className="dashes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
               <p className="hint">Étude et devis gratuits, sans engagement. Réponse sous 48 h ouvrées.</p>
+            </div>
+            <div className="field">
+              <label className="consent">
+                <input type="checkbox" checked={data.consent === 'on'} onChange={(e) => set('consent', e.target.checked ? 'on' : '')} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? `${id}-consent-e` : undefined} />
+                <span>J’accepte que Drone Éclat utilise ces informations pour étudier ma demande et me recontacter. <Link href="/confidentialite/">Politique de confidentialité</Link></span>
+              </label>
+              {err('consent')}
             </div>
           </div>
         )}
