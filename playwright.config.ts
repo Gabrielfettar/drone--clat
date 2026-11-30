@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Choix de cookies déjà fait (refus) : le bandeau de consentement ne masque pas les éléments testés.
+// tests/consent.spec.ts repart d'un navigateur vierge pour tester le bandeau lui-même.
+const consentGiven = { cookies: [], origins: [{ origin: 'http://localhost:3200', localStorage: [{ name: 'de-consent', value: JSON.stringify({ v: 1, ads: false, at: Date.now() }) }] }] };
+
 export default defineConfig({
   testDir: './tests',
   timeout: 60_000,
@@ -7,6 +11,7 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:3200',
+    storageState: consentGiven,
     trace: 'off',
     launchOptions: { executablePath: process.env.PW_CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },

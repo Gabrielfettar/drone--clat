@@ -9,6 +9,7 @@ import { surfaceEstimate } from "@/lib/deal-value";
 import { geocodeFr } from "@/lib/geo";
 import { SERVICES } from "@/lib/business";
 import { isAutomationOn, recordAutomation } from "@/lib/automations";
+import { websiteSource, type MetaLeadFields } from "@/lib/meta-leads";
 import type { ClientType } from "@prisma/client";
 
 /**
@@ -199,7 +200,7 @@ export type InboundLeadInput = {
   quoteRef?: string | null; clientType?: ClientType; building?: string | null; services?: string[]; surfaceM2?: number | null;
   material?: string | null; height?: string | null; condition?: string | null; access?: string | null; photosUrl?: string | null;
   address?: string | null; postalCode?: string | null; city?: string | null; priority?: "Haute" | "Normale" | null;
-  source: "WEBSITE" | "INBOUND" | "DIALER" | "PHONE_INBOUND";
+  source: "WEBSITE" | "INBOUND" | "DIALER" | "PHONE_INBOUND" | "META_ADS" | "GOOGLE";
   tag: string; detail: string; ownerId: string | null;
 };
 
@@ -254,7 +255,7 @@ export async function createInboundLead(data: InboundLeadInput) {
     select: { id: true },
   });
   const who = `${data.firstName} ${data.lastName}`.replace(/ —$/, "").trim() || data.email || "Contact";
-  const channel = { WEBSITE: "formulaire du site", INBOUND: "email entrant", DIALER: "dialer", PHONE_INBOUND: "appel entrant" }[data.source];
+  const channel = { WEBSITE: "formulaire du site", INBOUND: "email entrant", DIALER: "dialer", PHONE_INBOUND: "appel entrant", META_ADS: data.tag === "formulaire-meta" ? "formulaire Meta" : "site, via une publicité Meta", GOOGLE: "site, via Google Ads" }[data.source];
 
   const { hints } = await enrichInboundLead(lead.id, { companyName: data.companyName, siret: data.siret, detail: data.detail, ownerId: data.ownerId, structured }).catch(async (e) => {
     console.error("[lead-ingest] enrich failed:", e);
@@ -319,7 +320,7 @@ export type WebsiteLead = {
   surface?: number | string; material?: string; height?: string; condition?: string; access?: string; message?: string;
   photosUrl?: string; notes?: string[] | string; source?: string;
   /** Origine de la visite, calculée par le site (ex. « Google Ads », « Recherche (google.fr) »). */
-  acquisition?: string; utmCampaign?: string; utmTerm?: string; landing?: string;
+  acquisition?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string; utmTerm?: string; utmContent?: string; landing?: string;
 };
 
 /** Sépare « MATHIEU Marie-Noëlle » / « Sarah Catteau » en prénom et nom. */
@@ -338,7 +339,9 @@ function splitName(raw: string, email?: string | null) {
  * Enregistre une demande de devis du site. Idempotent sur la référence (DE-…) puis sur
  * l'email / le téléphone : une demande déjà connue est rattachée à la fiche existante.
  */
-export async function ingestWebsiteLead(w: WebsiteLead) {
+export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" | "meta-form"; intro?: string } = {}) {
+  const metaForm = opts.origin === "meta-form";
+  const source = metaForm ? ("META_ADS" as const) : websiteSource(w);
   const email = (w.email ?? "").trim().toLowerCase() || null;
   const phone = normalizePhone(w.phone);
   if (w.ref && (await prisma.lead.findUnique({ where: { quoteRef: w.ref }, select: { id: true } }))) return { duplicate: true as const };
@@ -346,7 +349,7 @@ export async function ingestWebsiteLead(w: WebsiteLead) {
   const notes = Array.isArray(w.notes) ? w.notes.join("\n") : (w.notes ?? "");
   const surface = Number(String(w.surface ?? "").replace(/[^\d]/g, "")) || null;
   const detail = [
-    `Demande de devis reçue via le site${w.ref ? ` (réf. ${w.ref})` : ""}${w.receivedAt ? `, le ${new Date(w.receivedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.`,
+    opts.intro ?? `Demande de devis reçue via le site${w.ref ? ` (réf. ${w.ref})` : ""}${w.receivedAt ? `, le ${new Date(w.receivedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.`,
     [w.service, w.building].filter(Boolean).join(" · "),
     [surface && `${surface} m²`, w.material, w.height, w.condition, w.access].filter(Boolean).join(" · "),
     [w.address, w.postalCode, w.city].filter(Boolean).join(" "),
@@ -354,14 +357,14 @@ export async function ingestWebsiteLead(w: WebsiteLead) {
     w.photosUrl && `Photos : ${w.photosUrl}`,
     notes && `Diagnostic automatique du site :\n${notes}`,
     w.source && `Page d'origine : ${w.source}`,
-    w.acquisition && `Source d'acquisition : ${[w.acquisition, w.utmCampaign && `campagne « ${w.utmCampaign} »`, w.utmTerm && `mot-clé « ${w.utmTerm} »`, w.landing && `page d'entrée ${w.landing}`].filter(Boolean).join(", ")}`,
+    w.acquisition && `Source d'acquisition : ${[w.acquisition, w.utmCampaign && `campagne « ${w.utmCampaign} »`, w.utmContent && `annonce « ${w.utmContent} »`, w.utmTerm && `mot-clé « ${w.utmTerm} »`, w.landing && `page d'entrée ${w.landing}`].filter(Boolean).join(", ")}`,
   ].filter(Boolean).join("\n");
 
   if (existing) {
     // Client déjà connu : nouvelle demande = nouvelle tâche + opportunité, sans doublon de fiche.
     await prisma.lead.update({ where: { id: existing.id }, data: { quoteRef: w.ref || undefined, photosUrl: w.photosUrl || undefined, ...(w.service ? { services: { push: w.service } } : {}) } }).catch(() => {});
     await prisma.task.create({ data: { title: `Nouvelle demande de devis (client connu)${w.city ? ` — ${w.city}` : ""}`, description: detail, priority: "HIGH", dueAt: new Date(), leadId: existing.id, ownerId: existing.ownerId } });
-    await prisma.activity.create({ data: { type: "SYSTEM", title: "Nouvelle demande via le site (client connu)", description: detail.slice(0, 600), leadId: existing.id } });
+    await prisma.activity.create({ data: { type: "SYSTEM", title: metaForm ? "Nouvelle demande via un formulaire Meta (client connu)" : "Nouvelle demande via le site (client connu)", description: detail.slice(0, 600), leadId: existing.id } });
     await advanceDealForLead(existing.id, "DISCOVERY", existing.ownerId);
     return { leadId: existing.id, created: false as const };
   }
@@ -374,9 +377,25 @@ export async function ingestWebsiteLead(w: WebsiteLead) {
     services: w.service ? [w.service] : [], surfaceM2: surface, material: w.material || null, height: w.height || null,
     condition: w.condition || null, access: w.access || null, photosUrl: w.photosUrl || null,
     address: w.address || null, postalCode: w.postalCode || null, city: w.city || null, priority: w.priority ?? null,
-    source: "WEBSITE", tag: "devis-site", detail, ownerId: assignee?.id ?? null,
+    source, tag: metaForm ? "formulaire-meta" : source === "META_ADS" ? "pub-meta" : "devis-site", detail, ownerId: assignee?.id ?? null,
   });
   return { leadId, created: true as const };
+}
+
+/** Prospect d'un formulaire instantané Meta (Facebook / Instagram) → même parcours qu'une demande du site. */
+export async function ingestMetaLead(leadgenId: string, f: MetaLeadFields) {
+  const ref = `META-${leadgenId}`;
+  const where = [f.platform ?? "Facebook / Instagram", f.organic ? "hors publicité" : null].filter(Boolean).join(", ");
+  const pub = [f.campaign && `campagne « ${f.campaign} »`, f.adset && `ensemble « ${f.adset} »`, f.ad && `annonce « ${f.ad} »`].filter(Boolean).join(", ");
+  const w: WebsiteLead = {
+    ref, receivedAt: f.createdAt, name: f.company && !f.name ? f.company : f.name, email: f.email, phone: f.phone,
+    city: f.city, postalCode: f.postalCode, address: f.address, service: f.service, building: f.building,
+    surface: f.surface, clientType: f.company ? "Professionnel" : undefined, priority: "Haute",
+    message: f.answers.length ? f.answers.join("\n") : undefined,
+    acquisition: "Meta Ads", utmCampaign: f.campaign, utmContent: f.ad,
+  };
+  const intro = `Demande reçue par un formulaire instantané Meta (${where})${pub ? ` : ${pub}` : ""}${f.createdAt ? `, le ${new Date(f.createdAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.`;
+  return ingestWebsiteLead(w, { origin: "meta-form", intro: f.company ? `${intro}\nEntreprise : ${f.company}` : intro });
 }
 
 /** Colonnes du Google Sheet « Demandes » (voir integrations/google-sheets/Code.gs du site). */

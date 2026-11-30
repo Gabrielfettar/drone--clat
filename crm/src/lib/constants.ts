@@ -62,11 +62,12 @@ export const ACQUISITION_SOURCE_META: Record<AcquisitionSource, { label: string 
   PHONE_INBOUND: { label: "Appel entrant" },
   FLYER:         { label: "Flyer / courrier" },
   GOOGLE:        { label: "Google (fiche, annonces)" },
+  META_ADS:      { label: "Publicité Meta (Facebook, Instagram)" },
   OTHER:         { label: "Autre" },
 };
 
 export const ACQUISITION_SOURCES: AcquisitionSource[] = [
-  "WEBSITE", "PHONE_INBOUND", "REFERRAL", "GOOGLE", "FLYER", "PARTNER", "DIALER", "COLD_OUTREACH",
+  "WEBSITE", "META_ADS", "PHONE_INBOUND", "REFERRAL", "GOOGLE", "FLYER", "PARTNER", "DIALER", "COLD_OUTREACH",
   "COMPANY_DATABASE", "LINKEDIN", "EVENT", "INBOUND", "IMPORT", "MANUAL", "OTHER",
 ];
 

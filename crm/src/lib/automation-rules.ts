@@ -25,6 +25,7 @@ export type AutomationRule = {
 
 export const AUTOMATION_RULES: readonly AutomationRule[] = [
   // Prospects
+  { id: "meta.leads", group: "Prospects", kind: "event", when: "Quelqu'un remplit un formulaire instantané Meta (Facebook, Instagram)", then: "Fiche prospect « Publicité Meta » créée avec la campagne et l'annonce, plus la tâche de rappel", href: "/leads", where: "Prospects & clients", locked: "Indispensable : sans elle, les prospects des publicités Meta seraient perdus.", note: "Les demandes envoyées depuis le site après un clic sur une pub Meta arrivent aussi avec la source « Publicité Meta »." },
   { id: "lead.inbound_task", group: "Prospects", kind: "event", when: "Une nouvelle demande arrive (site, e-mail)", then: "Tâche « Rappeler et chiffrer » sous 24 h pour le responsable", href: "/tasks", where: "Tâches", note: "La fiche prospect est toujours créée, même si cette règle est coupée." },
   { id: "sched.websiteLeads", group: "Prospects", kind: "scheduled", step: "websiteLeads", when: "Toutes les 10 min", then: "Relit le Google Sheet des demandes du site et crée les fiches manquantes (secours du formulaire)", href: "/leads", where: "Prospects & clients" },
   { id: "sched.inboundEmails", group: "Prospects", kind: "scheduled", step: "inboundEmails", when: "Toutes les 10 min", then: "Transforme les e-mails de demande reçus en fiches prospects", href: "/leads", where: "Prospects & clients" },

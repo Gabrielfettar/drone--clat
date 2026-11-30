@@ -157,6 +157,7 @@ enum AcquisitionSource {
   PHONE_INBOUND
   FLYER
   GOOGLE
+  META_ADS
   OTHER
 }
 

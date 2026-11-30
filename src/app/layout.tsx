@@ -11,6 +11,8 @@ import { RevealInit } from '@/components/layout/RevealInit';
 import { StickyCta } from '@/components/layout/StickyCta';
 import { Analytics } from '@/components/layout/Analytics';
 import { AttributionInit } from '@/components/layout/AttributionInit';
+import { MetaPixel } from '@/components/layout/MetaPixel';
+import { ConsentBanner } from '@/components/layout/ConsentBanner';
 import { JsonLd } from '@/components/ui/JsonLd';
 import { site, absoluteUrl } from '@/config/site';
 import { organizationSchema, websiteSchema } from '@/lib/schema';
@@ -55,6 +57,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RevealInit />
         <AttributionInit />
         <Analytics />
+        <MetaPixel />
+        <ConsentBanner />
         <JsonLd data={[organizationSchema(), websiteSchema()]} />
       </body>
     </html>

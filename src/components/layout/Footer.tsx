@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/ui/Logo';
+import { ConsentLink } from '@/components/layout/ConsentBanner';
 import { services } from '@/content/services';
 import { cities } from '@/content/cities';
 import { site, isKnown } from '@/config/site';
@@ -56,6 +57,7 @@ export function Footer() {
               <li><Link href="/mentions-legales/">Mentions légales</Link></li>
               <li><Link href="/confidentialite/">Confidentialité</Link></li>
               <li><Link href="/cookies/">Cookies</Link></li>
+              <li><ConsentLink /></li>
               <li><Link href="/credits-photos/">Crédits photos</Link></li>
               <li><Link href="/securite-reglementation/">Sécurité et réglementation</Link></li>
             </ul>
