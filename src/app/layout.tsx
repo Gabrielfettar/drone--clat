@@ -40,6 +40,8 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
   icons: { icon: '/favicon.svg' },
   formatDetection: { telephone: false },
+  // Vérification du domaine dans Meta Business (code public, réglé par variable d'environnement).
+  ...(process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION ? { other: { 'facebook-domain-verification': process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: '#0A1F37', width: 'device-width', initialScale: 1, viewportFit: 'cover' };

@@ -202,6 +202,8 @@ export type InboundLeadInput = {
   address?: string | null; postalCode?: string | null; city?: string | null; priority?: "Haute" | "Normale" | null;
   source: "WEBSITE" | "INBOUND" | "DIALER" | "PHONE_INBOUND" | "META_ADS" | "GOOGLE";
   tag: string; detail: string; ownerId: string | null;
+  /** Publicité d'origine, si connue. */
+  ad?: { campaign?: string; set?: string; name?: string; platform?: string };
 };
 
 /** Crée le prospect, la tâche et l'entrée de chronologie pour une demande entrante. */
@@ -251,6 +253,10 @@ export async function createInboundLead(data: InboundLeadInput) {
       score: data.priority === "Haute" ? 75 : 50,
       tags: [data.tag],
       ownerId: data.ownerId,
+      adCampaign: data.ad?.campaign?.slice(0, 200) || null,
+      adSet: data.ad?.set?.slice(0, 200) || null,
+      adName: data.ad?.name?.slice(0, 200) || null,
+      adPlatform: data.ad?.platform?.slice(0, 40) || null,
     },
     select: { id: true },
   });
@@ -321,6 +327,8 @@ export type WebsiteLead = {
   photosUrl?: string; notes?: string[] | string; source?: string;
   /** Origine de la visite, calculée par le site (ex. « Google Ads », « Recherche (google.fr) »). */
   acquisition?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string; utmTerm?: string; utmContent?: string; landing?: string;
+  /** Formulaires Meta : ensemble de publicités et plateforme (Facebook / Instagram). */
+  adSet?: string; adPlatform?: string;
 };
 
 /** Sépare « MATHIEU Marie-Noëlle » / « Sarah Catteau » en prénom et nom. */
@@ -377,6 +385,7 @@ export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" 
     services: w.service ? [w.service] : [], surfaceM2: surface, material: w.material || null, height: w.height || null,
     condition: w.condition || null, access: w.access || null, photosUrl: w.photosUrl || null,
     address: w.address || null, postalCode: w.postalCode || null, city: w.city || null, priority: w.priority ?? null,
+    ad: { campaign: w.utmCampaign, set: w.adSet, name: w.utmContent, platform: w.adPlatform ?? (source === "WEBSITE" ? undefined : "Site web") },
     source, tag: metaForm ? "formulaire-meta" : source === "META_ADS" ? "pub-meta" : "devis-site", detail, ownerId: assignee?.id ?? null,
   });
   return { leadId, created: true as const };
@@ -392,7 +401,7 @@ export async function ingestMetaLead(leadgenId: string, f: MetaLeadFields) {
     city: f.city, postalCode: f.postalCode, address: f.address, service: f.service, building: f.building,
     surface: f.surface, clientType: f.company ? "Professionnel" : undefined, priority: "Haute",
     message: f.answers.length ? f.answers.join("\n") : undefined,
-    acquisition: "Meta Ads", utmCampaign: f.campaign, utmContent: f.ad,
+    acquisition: "Meta Ads", utmCampaign: f.campaign, utmContent: f.ad, adSet: f.adset, adPlatform: f.platform,
   };
   const intro = `Demande reçue par un formulaire instantané Meta (${where})${pub ? ` : ${pub}` : ""}${f.createdAt ? `, le ${new Date(f.createdAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.`;
   return ingestWebsiteLead(w, { origin: "meta-form", intro: f.company ? `${intro}\nEntreprise : ${f.company}` : intro });

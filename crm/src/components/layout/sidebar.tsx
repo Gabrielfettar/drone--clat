@@ -23,6 +23,7 @@ import {
   ClipboardList,
   FileText,
   Zap,
+  Target,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,7 @@ const NAV: NavItem[] = [
   { section: "Commercial", href: "/companies", label: "Entreprises",  icon: Building2,   permission: "company.read" },
   { section: "Commercial", href: "/pipeline",  label: "Pipeline", icon: GitBranch, permission: "deal.read" },
   { section: "Commercial", href: "/quotes",    label: "Devis", icon: FileText, permission: "quote.read" },
+  { section: "Commercial", href: "/meta",      label: "Campagnes Meta", icon: Target, permission: "analytics.read" },
   { section: "Terrain & suivi", href: "/interventions", label: "Chantiers",  icon: Plane,       permission: "intervention.read" },
   { section: "Terrain & suivi", href: "/team",       label: "Équipes terrain", icon: HardHat, permission: "team.manage" },
   { section: "Terrain & suivi", href: "/mes-chantiers", label: "Mes chantiers", icon: ClipboardList, permission: "intervention.self" },
