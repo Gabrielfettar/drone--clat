@@ -25,7 +25,7 @@ export const site = {
     lon: 2.8261,
     pending: true,
   },
-  /** Rayon d'intervention, en km autour de Compiègne (validé par la direction le 25/11/2026). */
+  /** Rayon d'intervention, en km autour de Compiègne (validé par la direction le 25/11/2026, confirmé par Tim le 30/11/2026). */
   serviceRadiusKm: { value: 200, pending: false } as Pending<number>,
   /** Au-delà : au cas par cas (grands chantiers pro). */
   extendedRadiusKm: { value: 250, pending: true } as Pending<number>,
