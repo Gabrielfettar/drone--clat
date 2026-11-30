@@ -158,7 +158,7 @@ export function Estimator() {
     Object.entries(data).forEach(([k, v]) => v !== '' && fd.append(k, v));
     Object.entries(captureAttribution()).forEach(([k, v]) => v && fd.append(k, v));
     for (const f of files) fd.append('photos', await shrink(f));
-    fd.append('_t', String(started.current));
+    fd.append('_e', String(Date.now() - started.current));
     fd.append('website', (document.getElementById(`${id}-website`) as HTMLInputElement | null)?.value ?? '');
     try {
       const r = await fetch('/api/devis', { method: 'POST', body: fd });

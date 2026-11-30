@@ -52,7 +52,7 @@ export default function MentionsLegalesPage() {
             <h2>Hébergeur</h2>
           </div>
           <dl className="pb-legal-dl">
-            <div><dt>Hébergeur</dt><dd>Vercel Inc. <Todo label="proposition, à confirmer" /></dd></div>
+            <div><dt>Hébergeur</dt><dd>Railway Corporation (railway.com) <Todo label="coordonnées de l’hébergeur à compléter" /></dd></div>
             <div><dt>Adresse</dt><dd><Todo /></dd></div>
             <div><dt>Contact</dt><dd><Todo /></dd></div>
           </dl>

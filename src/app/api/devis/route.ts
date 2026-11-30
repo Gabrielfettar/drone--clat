@@ -122,8 +122,11 @@ export async function POST(req: Request) {
   try { form = await req.formData(); } catch { return NextResponse.json({ ok: false, error: 'Requête invalide.' }, { status: 400 }); }
 
   // Anti-spam : champ piège invisible + temps de remplissage minimal. Réponse neutre pour ne pas renseigner les robots.
-  const started = Number(form.get('_t') ?? 0);
-  if (String(form.get('website') ?? '') !== '' || !started || Date.now() - started < MIN_FILL_MS) {
+  // La durée est mesurée par le navigateur (_e) : comparer son horloge à celle du serveur ferait perdre en silence
+  // les demandes des appareils mal réglés. _t (heure de début) reste accepté pour les anciens clients.
+  const elapsedRaw = form.get('_e'), started = Number(form.get('_t') ?? 0);
+  const elapsed = elapsedRaw !== null ? Number(elapsedRaw) : started ? Date.now() - started : NaN;
+  if (String(form.get('website') ?? '') !== '' || !Number.isFinite(elapsed) || elapsed < MIN_FILL_MS) {
     return NextResponse.json({ ok: true, ref: ref() });
   }
 
