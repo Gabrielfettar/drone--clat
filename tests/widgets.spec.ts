@@ -28,8 +28,8 @@ test('FAQ : accordéon', async ({ page }) => {
 });
 
 test('avant / après : clavier', async ({ page }) => {
-  await page.goto('/');
-  const s = page.getByRole('slider', { name: 'Comparer avant et après' });
+  await page.goto('/villes/paris/');
+  const s = page.locator('.city-ba').getByRole('slider', { name: 'Comparer avant et après' });
   await s.focus();
   await page.keyboard.press('Home');
   await expect(s).toHaveAttribute('aria-valuenow', '0');
@@ -60,12 +60,19 @@ test('pages villes : vraies photos d’archives, créditées et signalées', asy
   }
 });
 
-test('accueil : un seul avant / après, sur une maison', async ({ page }) => {
+test('accueil : aucune simulation, visuels légendés, villes et méthode', async ({ page }) => {
   await page.goto('/');
-  const ba = page.locator('.wow-ba');
-  await expect(ba.getByRole('slider', { name: 'Comparer avant et après' })).toHaveCount(1);
-  await expect(page.getByRole('tablist', { name: 'Choisir une ville' })).toHaveCount(0);
-  await expect(ba.locator('figcaption')).toContainText('pas un chantier Drone Éclat');
+  // Pas d'avant / après simulé ni de faux chantier sur l'accueil.
+  await expect(page.getByRole('slider', { name: 'Comparer avant et après' })).toHaveCount(0);
+  await expect(page.locator('.cine')).not.toContainText('simulé');
+  // Chaque photo qui n'est pas un chantier Drone Éclat est signalée comme illustration.
+  await expect(page.locator('.cine-credit')).toContainText('Photo d’illustration');
+  const figs = page.locator('.cine-photo figcaption');
+  for (const t of await figs.allTextContents()) expect(t).toContain('Photo d’illustration');
+  // SEO local : la base en premier, des liens vers les pages villes.
+  await expect(page.locator('.cine-cities a').first()).toHaveAttribute('href', '/villes/compiegne/');
+  await expect(page.locator('#methode ol > li')).toHaveCount(4);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 });
 
 test('vérification de zone : code postal invalide puis valide (API simulée)', async ({ page }) => {
