@@ -17,7 +17,7 @@
     "db:studio": "prisma studio",
     "test:outreach": "tsx --test src/lib/outreach.test.ts",
     "test:integrations": "tsx --test src/lib/integrations.test.ts",
-    "test": "tsx --test src/lib/integrations.test.ts src/lib/outreach.test.ts src/lib/dialer-link.test.ts src/lib/lead-access.test.ts"
+    "test": "tsx --test src/lib/integrations.test.ts src/lib/outreach.test.ts src/lib/dialer-link.test.ts src/lib/lead-access.test.ts src/lib/quote-math.test.ts src/lib/automation-rules.test.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.4",

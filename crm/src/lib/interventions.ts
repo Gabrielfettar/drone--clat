@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCalendarClientForUser } from "@/lib/google";
 import { advanceDealForLead } from "@/lib/deal-sync";
+import { isAutomationOn, recordAutomation } from "@/lib/automations";
 import type { Intervention } from "@prisma/client";
 
 export const STATUSES = ["TO_SCHEDULE", "SCHEDULED", "WEATHER_HOLD", "IN_PROGRESS", "DONE", "INVOICED", "PAID", "CANCELED"] as const;
@@ -51,10 +52,14 @@ export async function afterStatusChange(i: Intervention, previous: Intervention[
     if (i.status === "DONE") {
       // Après le chantier : demander un avis et proposer l'entretien dans 2 ans environ
       // La tâche va au responsable commercial du client (pas à l'équipe terrain, qui ne voit pas les tâches)
-      const lead = await prisma.lead.findUnique({ where: { id: i.leadId }, select: { ownerId: true } });
-      const owner = lead?.ownerId ?? actorId;
-      await prisma.task.create({ data: { title: `Demander un avis client — ${i.title}`, priority: "MEDIUM", dueAt: new Date(Date.now() + 3 * 86_400_000), leadId: i.leadId, ownerId: owner, creatorId: actorId } });
-      await prisma.lead.update({ where: { id: i.leadId }, data: { status: "WON", nextFollowUpAt: new Date(Date.now() + 700 * 86_400_000) } }).catch(() => {});
+      const review = await isAutomationOn("intervention.done_review");
+      if (review) {
+        const lead = await prisma.lead.findUnique({ where: { id: i.leadId }, select: { ownerId: true } });
+        const owner = lead?.ownerId ?? actorId;
+        await prisma.task.create({ data: { title: `Demander un avis client — ${i.title}`, priority: "MEDIUM", dueAt: new Date(Date.now() + 3 * 86_400_000), leadId: i.leadId, ownerId: owner, creatorId: actorId } });
+        await recordAutomation("intervention.done_review", `Avis client à demander — ${i.title}`, `/interventions/${i.id}`);
+      }
+      await prisma.lead.update({ where: { id: i.leadId }, data: { status: "WON", ...(review ? { nextFollowUpAt: new Date(Date.now() + 700 * 86_400_000) } : {}) } }).catch(() => {});
     }
   }
 }
@@ -82,6 +87,7 @@ export async function onInterventionCreated(i: Intervention, actorId: string) {
  * (ils le reçoivent dans leur propre agenda, Gmail ou autre). Jamais bloquant.
  */
 export async function syncInterventionCalendar(i: Intervention, actorId?: string) {
+  if (!(await isAutomationOn("intervention.calendar"))) return;
   try {
     const full = await prisma.intervention.findUnique({
       where: { id: i.id },

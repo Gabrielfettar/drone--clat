@@ -13,6 +13,7 @@ Repris de l'ancien CRM FormTech et adapté au métier : particuliers, syndics, e
 - **Espace « Mes chantiers »** (`/mes-chantiers`, pensé pour le téléphone) : chaque pilote ou équipe ne voit que ses chantiers (date, horaires, adresse avec Google Maps et Waze, client à appeler, consignes de vol, équipe), sans les montants ni le reste du CRM. Sur place : « Je démarre », compte rendu, liens photos, « Chantier terminé ».
 - **Emails** : boîtes mail connectées, boîte de réception, campagnes, préchauffage, brouillons de réponse par Claude.
 - **Dialer** : bouton « Envoyer au dialer » ; les appels et leur qualification reviennent sur la fiche.
+- **Devis** (`/quotes`) : création depuis la fiche prospect (client, chantier et prestations préremplis), lignes avec remises, TVA 20 / 10 / 5,5 % ou franchise, numérotation DEV-AAAA-NNNN, PDF, envoi par e-mail depuis une boîte connectée avec lien d'acceptation en ligne. Le client accepte ou refuse depuis le lien ; un devis accepté crée le chantier « à planifier » et passe l'opportunité à « Signé ». Les mentions légales viennent des variables `COMPANY_*` : tant qu'il en manque une, l'envoi est bloqué.
 - **Tarifs** : aucun prix n'est inventé. Grille à deux paliers (le m² sous un seuil, le m² au-delà, minimum par devis) réglée par variables (`PRICE_M2_SMALL`, `PRICE_M2_LARGE`, `PRICE_LARGE_FROM_M2`, `PRICE_MINIMUM`). Sans surface connue, la demande reste « à chiffrer ».
 
 ## Mise en ligne sur Railway

@@ -21,6 +21,8 @@ import {
   Inbox,
   HardHat,
   ClipboardList,
+  FileText,
+  Zap,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -42,7 +44,8 @@ const NAV: NavItem[] = [
   { section: "Au quotidien",  href: "/calendar",   label: "Agenda équipe", icon: CalendarDays, permission: "appointment.read.all" },
   { section: "Commercial", href: "/leads",     label: "Prospects & clients", icon: Users, permission: "lead.read.assigned" },
   { section: "Commercial", href: "/companies", label: "Entreprises",  icon: Building2,   permission: "company.read" },
-  { section: "Commercial", href: "/pipeline",  label: "Devis (pipeline)", icon: GitBranch, permission: "deal.read" },
+  { section: "Commercial", href: "/pipeline",  label: "Pipeline", icon: GitBranch, permission: "deal.read" },
+  { section: "Commercial", href: "/quotes",    label: "Devis", icon: FileText, permission: "quote.read" },
   { section: "Terrain & suivi", href: "/interventions", label: "Chantiers",  icon: Plane,       permission: "intervention.read" },
   { section: "Terrain & suivi", href: "/team",       label: "Équipes terrain", icon: HardHat, permission: "team.manage" },
   { section: "Terrain & suivi", href: "/mes-chantiers", label: "Mes chantiers", icon: ClipboardList, permission: "intervention.self" },
@@ -51,6 +54,7 @@ const NAV: NavItem[] = [
   { section: "Terrain & suivi", href: "/inbox",      label: "Boîte de réception", icon: Inbox, permission: "call.log" },
   { section: "Terrain & suivi", href: "/settings/outreach", label: "Boîtes mail", icon: Mail, permission: "call.log" },
   { section: "Terrain & suivi", href: "/analytics",  label: "Analyses",     icon: BarChart3,   permission: "analytics.read" },
+  { section: "Admin",      href: "/automations", label: "Automatisations", icon: Zap, permission: "automation.read" },
   { section: "Admin",      href: "/admin/users", label: "Utilisateurs", icon: UserCog,     permission: "user.read" },
   { section: "Admin",      href: "/settings/integrations", label: "Intégrations", icon: Plug, permission: "settings.write" },
   { section: "Admin",      href: "/admin/audit", label: "Journal",      icon: ShieldCheck, permission: "audit.read" },

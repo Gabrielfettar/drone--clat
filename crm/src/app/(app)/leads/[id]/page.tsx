@@ -46,6 +46,10 @@ import { parseTranscript } from "@/lib/transcript";
 import { aiConfigured } from "@/lib/ai";
 import { EditPropertyDialog } from "@/components/leads/edit-property-dialog";
 import { CreateInterventionDialog } from "@/components/interventions/create-intervention-dialog";
+import { CreateQuoteButton } from "@/components/quotes/create-quote-button";
+import { leadScope } from "@/lib/lead-access";
+import { QUOTE_STATUS_LABEL } from "@/lib/quotes";
+import { euros } from "@/lib/quote-math";
 import {
   ACQUISITION_SOURCE_META,
   CLIENT_TYPE_META,
@@ -62,10 +66,12 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   const session = await auth();
   const role = session?.user?.role as Role | undefined;
 
+  const scope = session?.user ? leadScope(role, session.user.id) : null;
+  if (!scope) notFound();
   let lead: any = null;
   try {
-    lead = await prisma.lead.findUnique({
-      where: { id },
+    lead = await prisma.lead.findFirst({
+      where: { id, ...scope },
       include: {
         owner: { select: { id: true, name: true, email: true, image: true } },
         company: true,
@@ -79,6 +85,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           take: 50,
         },
         interventions: { orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }], include: { pilot: { select: { name: true } } } },
+        quotes: { orderBy: { createdAt: "desc" }, select: { id: true, number: true, title: true, status: true, totalHtCents: true, sentAt: true, createdAt: true } },
         tasks: {
           orderBy: { dueAt: "asc" },
           include: { owner: { select: { name: true, image: true } } },
@@ -344,7 +351,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           <Tabs defaultValue="timeline">
             <TabsList>
               <TabsTrigger value="timeline">Chronologie</TabsTrigger>
-              <TabsTrigger value="deals">Devis · {lead.deals.length}</TabsTrigger>
+              <TabsTrigger value="deals">Devis · {lead.quotes.length}</TabsTrigger>
               <TabsTrigger value="interventions">Chantiers · {lead.interventions.length}</TabsTrigger>
               <TabsTrigger value="calls">Appels · {lead.calls.length}</TabsTrigger>
               <TabsTrigger value="tasks">Tâches · {lead.tasks.length}</TabsTrigger>
@@ -387,6 +394,25 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             </TabsContent>
 
             <TabsContent value="deals">
+              <Card className="mb-4">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium">Devis émis</p>
+                    {can(role, "quote.write") && <CreateQuoteButton leadId={lead.id} />}
+                  </div>
+                  {lead.quotes.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Aucun devis. « Créer un devis » le préremplit avec le client, l'adresse du chantier et les prestations demandées.</p>
+                  ) : lead.quotes.map((q: any) => (
+                    <Link key={q.id} href={`/quotes/${q.id}`} className="flex items-center gap-3 rounded-lg border border-black/5 bg-black/[0.02] p-3 transition-colors hover:bg-black/[0.04]">
+                      <span className="font-mono text-xs">{q.number}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm">{q.title}</span>
+                      <span className="text-sm font-semibold">{euros(q.totalHtCents)} HT</span>
+                      <Badge variant="outline" className="text-[10px]">{QUOTE_STATUS_LABEL[q.status as keyof typeof QUOTE_STATUS_LABEL]}</Badge>
+                    </Link>
+                  ))}
+                </CardContent>
+              </Card>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Opportunités (pipeline)</p>
               <Card>
                 <CardContent className="p-4">
                   {lead.deals.length === 0 ? (

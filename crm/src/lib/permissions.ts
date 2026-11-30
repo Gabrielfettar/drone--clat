@@ -28,6 +28,10 @@ export const PERMISSIONS = {
   "deal.delete": ["SUPER_ADMIN", "ADMIN"],
   "pipeline.configure": ["SUPER_ADMIN", "ADMIN"],
 
+  // Devis
+  "quote.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "quote.write": ["SUPER_ADMIN", "ADMIN", "SALES"],
+
   // Calls
   "call.log": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "call.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
@@ -55,6 +59,7 @@ export const PERMISSIONS = {
   "user.write": ["SUPER_ADMIN", "ADMIN"],
   "user.delete": ["SUPER_ADMIN"],
   "settings.write": ["SUPER_ADMIN", "ADMIN"],
+  "automation.read": ["SUPER_ADMIN", "ADMIN", "SALES", "VIEW_ONLY"],
   "intervention.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
   "intervention.write": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "intervention.delete": ["SUPER_ADMIN", "ADMIN"],
