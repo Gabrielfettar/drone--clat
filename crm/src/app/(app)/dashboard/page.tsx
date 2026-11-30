@@ -25,8 +25,19 @@ import { Progress } from "@/components/ui/progress";
 export default async function DashboardPage() {
   const session = await auth();
   const realStats = await getDashboardStats();
-  const stats = realStats ?? getDemoStats();
+  // Les données de démonstration ne servent qu'en développement : en production, jamais de chiffres fictifs.
+  const stats = realStats ?? (process.env.NODE_ENV !== "production" ? getDemoStats() : null);
   const isDemo = !realStats;
+  if (!stats) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Tableau de bord indisponible</CardTitle>
+          <CardDescription>Les indicateurs n’ont pas pu être calculés (base de données injoignable). Aucun chiffre n’est affiché plutôt que des données fictives. Rechargez la page dans un instant.</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   const statusData = stats.statusCounts.map((s: { name: string; value: number }) => ({
     name: LEAD_STATUS_META[s.name as keyof typeof LEAD_STATUS_META]?.label ?? s.name,
