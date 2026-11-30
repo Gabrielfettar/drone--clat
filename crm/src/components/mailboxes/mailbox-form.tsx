@@ -15,6 +15,7 @@ import { RECOMMENDED_COLD_PER_MAILBOX } from "@/lib/warmup-plan";
 export type MailboxDTO = {
   id: string;
   kind: "OUTREACH" | "TEAM";
+  shared?: boolean;
   name: string;
   warmupMode: boolean;
   dailyQuota: number;
@@ -40,7 +41,7 @@ type Draft = {
   name: string; provider: MailProviderId; fromName: string; fromAddress: string; user: string; pass: string;
   host: string; port: number; secure: boolean; imapHost: string; imapPort: number; imapSecure: boolean; imapUser: string; imapPass: string;
   signature: string; dailyQuota: number; warmupMode: boolean; isDefault: boolean; active: boolean;
-  kind: "OUTREACH" | "TEAM";
+  kind: "OUTREACH" | "TEAM"; shared: boolean;
 };
 
 function draftFrom(a?: MailboxDTO): Draft {
@@ -68,6 +69,7 @@ function draftFrom(a?: MailboxDTO): Draft {
     isDefault: a?.isDefault ?? false,
     active: a?.active ?? true,
     kind: a?.kind ?? "OUTREACH",
+    shared: a?.shared ?? false,
   };
 }
 
@@ -91,6 +93,7 @@ export function MailboxForm({ account, onSaved, onCancel }: { account?: MailboxD
     const payload = {
       name: d.name.trim() || d.fromAddress,
       kind: d.kind,
+      shared: d.kind === "TEAM" ? d.shared : false,
       dailyQuota: d.dailyQuota,
       warmupMode: d.kind === "OUTREACH" ? d.warmupMode : false,
       isDefault: d.kind === "OUTREACH" ? d.isDefault : false,
@@ -195,11 +198,13 @@ export function MailboxForm({ account, onSaved, onCancel }: { account?: MailboxD
         <div className="flex flex-wrap gap-4 pb-2 text-xs">
           {d.kind === "OUTREACH" && <label className="flex items-center gap-2"><Switch checked={d.warmupMode} onCheckedChange={(v) => set("warmupMode", v)} /> Warm-up automatique</label>}
           {d.kind === "OUTREACH" && <label className="flex items-center gap-2"><Switch checked={d.isDefault} onCheckedChange={(v) => set("isDefault", v)} /> Boîte par défaut</label>}
+          {d.kind === "TEAM" && <label className="flex items-center gap-2"><Switch checked={d.shared} onCheckedChange={(v) => set("shared", v)} /> Partagée avec toute l’équipe</label>}
           <label className="flex items-center gap-2"><Switch checked={d.active} onCheckedChange={(v) => set("active", v)} /> Active</label>
         </div>
       </div>
 
       {d.kind === "TEAM" && <p className="text-xs text-emerald-700">Boîte de suivi : jamais de prospection ni de warm-up — les emails reçus alimentent l’onglet « Clients &amp; équipe » et le contexte CRM.</p>}
+      {d.kind === "TEAM" && d.shared && <p className="text-xs text-muted-foreground">Partagée : tous les utilisateurs de la messagerie (ex. ton associé) lisent les e-mails de cette boîte dans « Boîte de réception » et peuvent y répondre depuis cette adresse. Réservé aux administrateurs.</p>}
       {d.kind === "OUTREACH" && d.dailyQuota > RECOMMENDED_COLD_PER_MAILBOX && <p className="text-xs text-amber-700">Au-delà de {RECOMMENDED_COLD_PER_MAILBOX} emails de prospection par jour et par boîte, le risque de spam augmente : ajoute plutôt des boîtes.</p>}
       {d.kind === "OUTREACH" && !d.warmupMode && <p className="text-xs text-amber-700">Sans warm-up, la boîte envoie tout de suite son objectif complet et ne participe pas au réseau de warm-up. Déconseillé pour une boîte ou un domaine récent.</p>}
       {d.kind === "OUTREACH" && account?.warmupMode && !d.warmupMode && <p className="text-xs text-muted-foreground">Réactiver le warm-up plus tard recommencera la montée progressive depuis le jour 1.</p>}

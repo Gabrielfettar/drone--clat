@@ -152,7 +152,7 @@ function MailboxCard({ account: a, insight, userEmail, onChanged }: { account: M
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="truncate font-medium">{a.config.fromAddress}</p>
-              {a.kind === "TEAM" ? <Badge variant="emerald">Suivi — équipe</Badge> : a.warmupMode && <Badge variant="sky">Warm-up</Badge>}
+              {a.kind === "TEAM" ? <Badge variant="emerald">{a.shared ? "Partagée — équipe" : "Suivi — équipe"}</Badge> : a.warmupMode && <Badge variant="sky">Warm-up</Badge>}
               {a.isDefault && <Badge variant="gold" className="gap-1"><Star className="h-3 w-3" /> Par défaut</Badge>}
               {!a.active && <Badge>Désactivée</Badge>}
             </div>

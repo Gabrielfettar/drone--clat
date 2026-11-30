@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
+import { inboxMessageWhere } from "@/lib/inbox-access";
 import { readMailbox } from "@/lib/mailbox";
 import { sendFromAccount } from "@/lib/outreach-providers";
 import type { Role } from "@prisma/client";
@@ -17,7 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.success) return NextResponse.json({ error: "Message vide" }, { status: 400 });
   const { id } = await params;
 
-  const original = await prisma.inboxMessage.findFirst({ where: { id, ownerId: session.user.id }, include: { account: true } });
+  const original = await prisma.inboxMessage.findFirst({ where: { AND: [{ id }, inboxMessageWhere(session.user.id)] }, include: { account: true } });
   if (!original) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const mailbox = readMailbox(original.account);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharedFlag } from "@/lib/inbox-access";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -41,6 +42,8 @@ export async function POST(req: Request) {
   const account = await prisma.outreachAccount.create({
     data: {
       ...parsed.data,
+      // Partager une boîte avec toute l'équipe : boîte d'équipe uniquement, décidé par un administrateur.
+      shared: sharedFlag(parsed.data.kind, parsed.data.shared) && can(session.user.role as Role, "settings.write"),
       isDefault,
       warmupMode: isTeam ? false : parsed.data.warmupMode,
       warmupStartedAt: !isTeam && parsed.data.warmupMode ? new Date() : null,
