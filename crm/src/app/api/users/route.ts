@@ -32,8 +32,8 @@ export async function POST(req: Request) {
   if (!body.email || !body.password) {
     return NextResponse.json({ error: "Email et mot de passe requis" }, { status: 400 });
   }
-  if (String(body.password).length < 8) {
-    return NextResponse.json({ error: "Mot de passe min 8 caractères" }, { status: 400 });
+  if (String(body.password).length < 12) {
+    return NextResponse.json({ error: "Mot de passe : 12 caractères minimum" }, { status: 400 });
   }
 
   const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY", "FIELD"];

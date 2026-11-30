@@ -21,7 +21,9 @@ function parseUsers(raw) {
 
 function createApp({ client, config, store, log = console }) {
   const app = express();
-  app.set('trust proxy', true); // ngrok => req.protocol = https (nécessaire pour vérifier la signature Twilio)
+  // Un seul proxy devant l'app (Railway ou ngrok) : req.ip = vraie adresse du client, impossible à falsifier
+  // par un en-tête X-Forwarded-For, et req.protocol = https (nécessaire pour vérifier la signature Twilio).
+  app.set('trust proxy', 1);
 
   // ---------- Événements temps réel (SSE) ----------
   const clients = new Set();
@@ -125,20 +127,29 @@ function createApp({ client, config, store, log = console }) {
     return userById(id) || null;
   };
   const cookieOpts = req => `Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${req.secure ? '; Secure' : ''}`;
-  // Anti force brute : 8 échecs en 15 min par adresse IP => blocage 15 min
+  // Anti force brute : 8 échecs en 15 min par adresse IP ou par identifiant => blocage 15 min
   const fails = new Map();
-  const blocked = ip => { const f = fails.get(ip); return f && f.n >= 8 && Date.now() - f.t < 15 * 60000; };
-  const fail = ip => { const f = fails.get(ip); if (!f || Date.now() - f.t > 15 * 60000) fails.set(ip, { n: 1, t: Date.now() }); else f.n++; };
+  const isBlocked = k => { const f = fails.get(k); return f && f.n >= 8 && Date.now() - f.t < 15 * 60000; };
+  const addFail = k => { const f = fails.get(k); if (!f || Date.now() - f.t > 15 * 60000) fails.set(k, { n: 1, t: Date.now() }); else f.n++; };
+  const blocked = (ip, user) => isBlocked('ip:' + ip) || (user ? isBlocked('u:' + slug(user)) : false);
+  const fail = (ip, user) => { addFail('ip:' + ip); if (user) addFail('u:' + slug(user)); };
+  // Comparaison à temps constant (ne révèle pas, par la durée, combien de caractères sont justes)
+  const samePassword = (given, expected) => {
+    const a = crypto.createHash('sha256').update(String(given)).digest();
+    const b = crypto.createHash('sha256').update(String(expected)).digest();
+    return expected !== '' && crypto.timingSafeEqual(a, b);
+  };
 
   const open = users.every(u => !u.password);
   app.use('/brand', express.static(path.join(__dirname, 'public', 'brand')));
   app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
   app.post('/login', express.urlencoded({ extended: false }), (req, res) => {
     const ip = req.ip;
-    if (blocked(ip)) return res.redirect('/login?e=bloque');
-    const u = userById(req.body.user);
-    if (!u || !u.password || String(req.body.password || '') !== u.password) { fail(ip); return res.redirect('/login?e=1&u=' + encodeURIComponent(req.body.user || '')); }
-    fails.delete(ip);
+    const name = String(req.body.user || '');
+    if (blocked(ip, name)) return res.redirect('/login?e=bloque');
+    const u = userById(name);
+    if (!u || !u.password || !samePassword(req.body.password || '', u.password)) { fail(ip, name); return res.redirect('/login?e=1&u=' + encodeURIComponent(name)); }
+    fails.delete('ip:' + ip); fails.delete('u:' + slug(name));
     res.set('Set-Cookie', `dsess=${encodeURIComponent(makeCookie(u))}; ${cookieOpts(req)}`);
     res.redirect('/');
   });
@@ -153,8 +164,11 @@ function createApp({ client, config, store, log = console }) {
     if (b64) {
       const raw = Buffer.from(b64, 'base64').toString();
       const i = raw.indexOf(':');
-      const u = userById(raw.slice(0, i));
-      if (u && u.password && raw.slice(i + 1) === u.password) { req.user = u; return next(); }
+      const name = raw.slice(0, i);
+      if (blocked(req.ip, name)) return res.status(429).json({ error: 'Trop de tentatives, réessaie dans 15 minutes' });
+      const u = userById(name);
+      if (u && u.password && samePassword(raw.slice(i + 1), u.password)) { req.user = u; return next(); }
+      fail(req.ip, name);
     }
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Session expirée, reconnecte-toi' });
     res.redirect('/login');
@@ -309,7 +323,12 @@ async function main() {
       console.error(`\n✗ Utilisateur « ${u.name} » : numéro invalide « ${u.callerId} ». Format attendu : Prénom:+33757123456:motdepasse\n`);
       process.exit(1);
     }
-    if (!u.password) console.warn(`⚠ ${u.name} n'a pas de mot de passe`);
+    // Sans mot de passe, n'importe qui pourrait lancer des appels facturés et exporter les contacts.
+    if (!u.password && env.DIALER_ALLOW_OPEN !== '1') {
+      console.error(`\n✗ ${u.name} n'a pas de mot de passe. Format attendu : Prénom:+33757123456:motdepasse (DIALER_ALLOW_OPEN=1 uniquement pour un essai local)\n`);
+      process.exit(1);
+    }
+    if (!u.password) console.warn(`⚠ ${u.name} n'a pas de mot de passe (DIALER_ALLOW_OPEN=1)`);
   }
   const config = {
     accountSid: env.TWILIO_ACCOUNT_SID.trim(),

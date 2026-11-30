@@ -1,27 +1,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
+import { leadScope } from "@/lib/lead-access";
+import type { Role } from "@prisma/client";
 
 export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const scope = leadScope(session.user.role as Role, session.user.id);
+  if (!scope) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
     const [specialties, regions, cities] = await Promise.all([
       prisma.lead.findMany({
-        where: { specialty: { not: null } },
+        where: { ...scope, specialty: { not: null } },
         select: { specialty: true },
         distinct: ["specialty"],
         orderBy: { specialty: "asc" },
       }),
       prisma.lead.findMany({
-        where: { region: { not: null } },
+        where: { ...scope, region: { not: null } },
         select: { region: true },
         distinct: ["region"],
         orderBy: { region: "asc" },
       }),
       prisma.lead.findMany({
-        where: { city: { not: null } },
+        where: { ...scope, city: { not: null } },
         select: { city: true },
         distinct: ["city"],
         orderBy: { city: "asc" },

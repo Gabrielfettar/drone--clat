@@ -38,8 +38,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (body.role !== undefined) data.role = body.role;
   if (body.isActive !== undefined) data.isActive = Boolean(body.isActive);
   if (body.password) {
-    if (String(body.password).length < 8) {
-      return NextResponse.json({ error: "Mot de passe min 8 caractères" }, { status: 400 });
+    if (String(body.password).length < 12) {
+      return NextResponse.json({ error: "Mot de passe : 12 caractères minimum" }, { status: 400 });
     }
     data.hashedPassword = await bcrypt.hash(String(body.password), 10);
   }

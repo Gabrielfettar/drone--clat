@@ -79,7 +79,7 @@ export function CreateUserButton({ canCreate }: { canCreate: boolean }) {
             </div>
             <div className="space-y-1.5">
               <Label>Mot de passe *</Label>
-              <Input type="password" value={form.password} onChange={(e) => update("password", e.target.value)} placeholder="Min 8 caractères" />
+              <Input type="password" value={form.password} onChange={(e) => update("password", e.target.value)} placeholder="12 caractères minimum" />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

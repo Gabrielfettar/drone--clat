@@ -8,6 +8,7 @@ import type { Role } from "@prisma/client";
 export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!can(session.user.role as Role, "company.read")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const companies = await prisma.company.findMany({
     orderBy: { updatedAt: "desc" },
     take: 100,

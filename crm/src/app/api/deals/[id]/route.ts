@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
-import type { DealStage, Role } from "@prisma/client";
+import { DealStage, type Role } from "@prisma/client";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +27,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (body.color !== undefined) data.color = body.color;
   if (title !== undefined)           data.title          = String(title).trim();
   if (value !== undefined)           data.value          = Number(value) || 0;
-  if (stage !== undefined)           data.stage          = stage as DealStage;
+  if (stage !== undefined) {
+    if (!Object.values(DealStage).includes(stage)) return NextResponse.json({ error: "Étape invalide" }, { status: 400 });
+    data.stage = stage as DealStage;
+  }
   if (probability !== undefined)     data.probability    = Math.min(100, Math.max(0, Number(probability)));
   if (leadId !== undefined)          data.leadId         = leadId || null;
   if ("expectedCloseAt" in body)
@@ -50,7 +53,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const role = session.user.role as Role;
-  if (!can(role, "deal.write")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!can(role, "deal.delete")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   await prisma.deal.delete({ where: { id } });
 

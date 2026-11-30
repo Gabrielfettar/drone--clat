@@ -19,6 +19,28 @@ declare module "next-auth" {
   }
 }
 
+/** Limitation des tentatives : au-delà de MAX_FAILURES échecs en WINDOW_MS pour une même adresse, la connexion est refusée. */
+const MAX_FAILURES = 8;
+const WINDOW_MS = 15 * 60_000;
+/** Délai entre deux relectures du compte (désactivation, changement de rôle) pendant une session. */
+const RECHECK_MS = 60_000;
+
+async function recentFailures(email: string) {
+  try {
+    return await prisma.auditLog.count({
+      where: { action: "auth.failed", entityType: "User", entityId: email, createdAt: { gte: new Date(Date.now() - WINDOW_MS) } },
+    });
+  } catch {
+    return 0;
+  }
+}
+
+function logFailure(email: string, reason: string) {
+  prisma.auditLog
+    .create({ data: { action: "auth.failed", entityType: "User", entityId: email, metadata: { reason } } })
+    .catch(() => {});
+}
+
 const credentialsSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -31,7 +53,8 @@ export const {
   signOut,
 } = NextAuth({
   adapter: PrismaAdapter(prisma),
-  session: { strategy: "jwt" },
+  // Session de 7 jours au plus ; le compte est de toute façon relu chaque minute (voir le callback jwt).
+  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   // Railway sert l'app derrière son proxy : l'hôte de la requête est celui du domaine public
   trustHost: true,
   pages: { signIn: "/login" },
@@ -45,13 +68,25 @@ export const {
       async authorize(raw) {
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
-        const { email, password } = parsed.data;
+        const email = parsed.data.email.trim().toLowerCase();
+        const { password } = parsed.data;
 
-        const user = await prisma.user.findUnique({ where: { email } });
-        if (!user || !user.hashedPassword || !user.isActive) return null;
+        if ((await recentFailures(email)) >= MAX_FAILURES) {
+          logFailure(email, "locked");
+          return null;
+        }
+
+        const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
+        if (!user || !user.hashedPassword || !user.isActive) {
+          logFailure(email, "unknown-or-inactive");
+          return null;
+        }
 
         const ok = await bcrypt.compare(password, user.hashedPassword);
-        if (!ok) return null;
+        if (!ok) {
+          logFailure(email, "bad-password");
+          return null;
+        }
 
         // Touch last login (fire-and-forget)
         prisma.user
@@ -73,6 +108,21 @@ export const {
       if (user) {
         token.uid = (user as { id: string }).id;
         token.role = (user as { role?: Role }).role;
+        token.checkedAt = Date.now();
+        return token;
+      }
+      // Révocation : un compte désactivé perd l'accès, un changement de rôle s'applique, sans attendre
+      // l'expiration du jeton. Pas de requête en base dans le middleware (runtime edge) : il ne fait que
+      // rediriger ; chaque page et chaque route d'API (runtime Node) refait la vérification.
+      if (process.env.NEXT_RUNTIME === "nodejs" && token.uid && Date.now() - Number(token.checkedAt ?? 0) > RECHECK_MS) {
+        try {
+          const u = await prisma.user.findUnique({ where: { id: String(token.uid) }, select: { isActive: true, role: true } });
+          if (!u || !u.isActive) return null;
+          token.role = u.role;
+          token.checkedAt = Date.now();
+        } catch {
+          /* base injoignable : on garde le jeton tel quel plutôt que de déconnecter tout le monde */
+        }
       }
       return token;
     },
