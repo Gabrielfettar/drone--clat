@@ -4,6 +4,8 @@ import './globals.css';
 import './components.css';
 import './v3.css';
 import './v4.css';
+import './night.css';
+import './cine.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { QuickContact } from '@/components/layout/QuickContact';

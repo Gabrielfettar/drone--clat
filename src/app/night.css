@@ -1,0 +1,77 @@
+/* =========================================================================
+   Thème « ardoise de nuit » pour tout le site (chargé après les autres feuilles).
+   Les jetons de couleur sont redéfinis ; les règles qui utilisaient --c-ink comme
+   FOND (et non comme texte) passent sur --c-deep, qui reste sombre.
+   ========================================================================= */
+:root {
+  color-scheme: dark;
+  --c-ink: #e8edf2;            /* texte principal */
+  --c-ink-2: #c6d0da;
+  --c-deep: #08121c;           /* fonds très sombres (pied de page, bandeaux) */
+  --c-blue-strong: #4db3ff;    /* liens et accents sur fond sombre (AA) */
+  --c-blue-soft: #10283d;
+  --c-paper: #121f2d;          /* cartes, champs, panneaux */
+  --c-mist: #0f1a26;           /* sections alternées */
+  --c-mist-2: #18283a;
+  --c-line: #223244;
+  --c-line-strong: #36495e;
+  --c-muted: #93a2b2;
+  --c-on-ink: #e8edf2;
+  --c-on-ink-muted: #93a2b2;
+  --c-sky: #18324a;
+  --c-success: #3ccf8e; --c-success-soft: #0e2a20;
+  --c-warning: #f0b45a; --c-warning-soft: #2d2310;
+  --c-error: #ff6b7a;   --c-error-soft: #2e1219;
+  --sh-1: 0 1px 2px rgb(0 0 0 / 0.35);
+  --sh-2: 0 12px 30px -14px rgb(0 0 0 / 0.6);
+  --sh-3: 0 30px 70px -30px rgb(0 0 0 / 0.75);
+}
+body { background: #0b1520; }
+::selection { background: #2aa6ff; color: #04121f; }
+
+/* ---------- Fonds qui utilisaient l'encre ---------- */
+.skip-link, .section--ink, .pb-sheet-head, .marquee, .gw, .sup-logos, .sup-card-logo.is-dark, .final-wow,
+.aside-card, .quick-toggle, .site-footer, .kb-ico, .neglect, .pro-seg li, .city-hero, .aides-cards li:first-child { background-color: var(--c-deep); }
+.section--ink { background: var(--c-deep); }
+.neglect-chain li::after { background: var(--c-deep); }
+.stat-big { background: linear-gradient(180deg, #ffffff, #4db3ff); -webkit-background-clip: text; background-clip: text; }
+.site-footer { border-top: 1px solid var(--c-line); }
+
+/* États sélectionnés : l'accent bleu plutôt que l'encre */
+.csw-tab[aria-selected='true'], .chip[aria-pressed='true'], .est-steps li[data-state='done'], .faq-item[open] .faq-icon {
+  background: #2aa6ff; border-color: #2aa6ff; color: #04121f;
+}
+.city-links a:hover, .city-links a:focus-visible, .city-near a:hover, .rail-nav button:hover { background: #2aa6ff; border-color: #2aa6ff; color: #04121f; }
+.section--ink .rail-nav button:hover { background: #fff; color: #0b1520; }
+
+/* ---------- Boutons ---------- */
+.btn { --bg: #2aa6ff; --fg: #04121f; }
+.btn::after { background: #e8edf2; }
+.btn--ghost { --bg: transparent; --fg: var(--c-ink); --bd: var(--c-line-strong); }
+.btn--ghost::after { background: #e8edf2; }
+.btn--ghost:hover { --fg: #0b1520; --bd: #e8edf2; }
+.btn--light { --bg: #fff; --fg: #0b1520; }
+.btn--light::after { background: #2aa6ff; }
+.btn--light:hover { --fg: #04121f; }
+.section--ink .btn--ghost:hover { --fg: #0b1520; }
+.btn[data-loading='true']::before { border-color: rgb(4 18 31 / 0.3); border-top-color: #04121f; }
+
+/* ---------- En-tête, menus ---------- */
+.site-header { background: rgb(11 21 32 / 0.82); border-bottom-color: var(--c-line); }
+.site-header[data-tone='over'] { background: transparent; }
+.nav-desktop a:hover, .nav-desktop button:hover { background: rgb(255 255 255 / 0.08); }
+.subnav, .mobile-menu { background: #101c29; }
+.sticky-cta { background: rgb(11 21 32 / 0.92); border-top-color: var(--c-line); }
+
+/* ---------- Étiquettes posées sur des photos ---------- */
+.svc-visual-tag, .gal-tag { background: rgb(8 18 28 / 0.85); color: var(--c-ink); }
+.lb-close { background: rgb(8 18 28 / 0.85); color: var(--c-ink); }
+.ba-handle span { color: #0b1520; }
+
+/* ---------- Champs de formulaire ---------- */
+input, select, textarea { color: var(--c-ink); }
+input::placeholder, textarea::placeholder { color: #6f8091; }
+.input, .select, .textarea, input[type='text'], input[type='email'], input[type='tel'], input[type='number'], select, textarea { border-color: #45596e; }
+
+/* Logos fournisseurs prévus pour fond clair : gardent leur pastille blanche. */
+.sup-logo:has(.logo-onlight) { background: #fff; }
