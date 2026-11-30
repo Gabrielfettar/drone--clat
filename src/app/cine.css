@@ -212,3 +212,33 @@
 body:has(.cine) .sticky-cta { background: rgb(11 21 32 / 0.92); border-top: 1px solid rgb(232 238 245 / 0.12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 body:has(.cine) .sticky-cta .btn:not(.btn--ghost) { background: #2aa6ff; color: #04121f; }
 body:has(.cine) .sticky-cta .btn--ghost { background: transparent; color: #e8edf2; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); }
+
+/* ---------- Widgets ---------- */
+.osd-time { font-variant-numeric: tabular-nums; }
+
+/* Ligne de vol de la méthode */
+.cine-steps { position: relative; }
+.cine-steps::before, .cine-steps::after { content: ''; position: absolute; top: 0; left: 0; height: 2px; }
+.cine-steps::before { right: 0; background: var(--k-line); }
+.cine-steps::after { width: calc(var(--p, 1) * 100%); background: linear-gradient(90deg, rgb(42 166 255 / 0.2), var(--k-accent)); box-shadow: 0 0 12px rgb(42 166 255 / 0.6); transition: width 120ms linear; }
+.cine-steps li { border-top: 0; }
+.cine-steps li::before { background: var(--k-panel); box-shadow: 0 0 0 1px var(--k-line); transition: background 300ms ease, box-shadow 300ms ease; z-index: 1; }
+.cine-steps li[data-on]::before { background: var(--k-accent); box-shadow: 0 0 0 4px rgb(42 166 255 / 0.18), 0 0 14px rgb(42 166 255 / 0.7); }
+.cine-steps li .step-n { transition: color 300ms ease; }
+.cine-steps li[data-on] .step-n { color: var(--k-text); }
+@media (max-width: 1080px) {
+  .cine-steps::before, .cine-steps::after { top: 0; bottom: 0; left: 4px; width: 2px; height: auto; right: auto; }
+  .cine-steps::after { height: calc(var(--p, 1) * 100%); width: 2px; bottom: auto; background: linear-gradient(180deg, rgb(42 166 255 / 0.2), var(--k-accent)); }
+  .cine-steps { grid-template-columns: 1fr; row-gap: 36px; }
+  .cine-steps li { padding: 0 0 0 36px; }
+  .cine-steps li::before { top: 6px; left: 0; }
+}
+
+/* Vérification de zone */
+.cine-zone-check { margin-bottom: 56px; }
+.cine-h3 { font-family: var(--f-display); font-stretch: 108%; font-size: 1.25rem; margin: 0 0 16px; }
+
+/* Étude gratuite intégrée */
+.cine-final-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.cine-final-form { min-width: 0; }
+@media (max-width: 960px) { .cine-final-grid { grid-template-columns: 1fr; } }

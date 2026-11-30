@@ -7,6 +7,9 @@ import { photo } from '@/content/stock';
 import { cities } from '@/content/cities';
 import { services } from '@/content/services';
 import { HeroVisual } from '@/components/hero/HeroVisual';
+import { RecTimer, FlightPath } from '@/components/hero/CineWidgets';
+import { ZoneChecker } from '@/components/widgets/ZoneChecker';
+import { Estimator } from '@/components/widgets/Estimator';
 
 export const metadata: Metadata = {
   title: { absolute: 'Drone Éclat · Démoussage et nettoyage de toiture par drone' },
@@ -46,13 +49,13 @@ export default function Home() {
         <div className="cine-osd" aria-hidden="true">
           <span className="osd-corner osd-tl" /><span className="osd-corner osd-tr" />
           <span className="osd-corner osd-bl" /><span className="osd-corner osd-br" />
-          <span className="osd-rec"><i />Nettoyage en cours</span>
+          <span className="osd-rec"><i />REC <RecTimer /></span>
         </div>
         <div className="container cine-hero-body">
           <h1 id="hero-title" className="cine-h1">Votre toiture nettoyée par drone, sans échafaudage.</h1>
           <p className="cine-lede">Démoussage et traitement de toiture autour de Compiègne. Le drone fait le travail depuis les airs&nbsp;: personne ne marche sur vos tuiles.</p>
           <div className="cine-ctas">
-            <Link href="/contact/" className="cine-btn" data-track="cta_hero">Demander mon étude gratuite</Link>
+            <Link href="#etude" className="cine-btn" data-track="cta_hero">Demander mon étude gratuite</Link>
             <Link href="#methode" className="cine-btn cine-btn--ghost">Voir comment ça se passe</Link>
           </div>
         </div>
@@ -95,17 +98,9 @@ export default function Home() {
       <section className="cine-sec cine-sec--raise" id="methode" aria-labelledby="method-title">
         <div className="container">
           <h2 id="method-title" className="cine-h2 cine-h2--wide">Une intervention, du premier message au rapport final.</h2>
-          <ol className="cine-steps">
-            {roof.steps.map((s, i) => (
-              <li key={s.title}>
-                <span className="step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ol>
+          <FlightPath steps={roof.steps} />
           <div className="cine-ctas cine-ctas--left">
-            <Link href="/contact/" className="cine-btn" data-track="cta_method">Envoyer mes photos</Link>
+            <Link href="#etude" className="cine-btn" data-track="cta_method">Envoyer mes photos</Link>
           </div>
         </div>
       </section>
@@ -175,6 +170,10 @@ export default function Home() {
             <h2 id="zone-title" className="cine-h2">Nettoyage de toiture par drone autour de Compiègne</h2>
             <p>Nous intervenons dans l’Oise et jusqu’à 200&nbsp;km de notre base&nbsp;: Hauts-de-France, nord de l’Île-de-France et Champagne. Choisissez votre ville pour voir les toitures typiques du secteur.</p>
           </div>
+          <div className="cine-zone-check">
+            <ZoneChecker compact />
+          </div>
+          <h3 className="cine-h3">Les villes où nous intervenons</h3>
           <ul className="cine-cities">
             {[...cities].sort((a, b) => a.distanceKm - b.distanceKm).map((c) => (
               <li key={c.slug}>
@@ -197,15 +196,17 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 10. Appel final */}
-      <section className="cine-final" aria-labelledby="final-title">
+      {/* 10. Appel final : l'étude gratuite directement sur la page */}
+      <section className="cine-final" id="etude" aria-labelledby="final-title">
         {drone && <Image src={`/illustrations/libres/${drone.file}`} alt="" fill sizes="100vw" className="cine-final-bg" />}
-        <div className="container cine-final-body">
-          <h2 id="final-title" className="cine-h2 cine-h2--xl">Envoyez trois photos de votre toit. On vous répond sous 48&nbsp;heures.</h2>
-          <div className="cine-ctas">
-            <Link className="cine-btn" href="/contact/" data-track="cta_final">Demander mon étude gratuite</Link>
+        <div className="container cine-final-grid">
+          <div className="cine-final-body">
+            <h2 id="final-title" className="cine-h2 cine-h2--xl">Envoyez trois photos de votre toit. On vous répond sous 48&nbsp;heures.</h2>
+            <p className="cine-fine">Gratuit et sans engagement. <Link href="/aides-tva/">TVA à 10&nbsp;% possible sur l’entretien d’un logement de plus de deux ans.</Link></p>
           </div>
-          <p className="cine-fine">Gratuit et sans engagement. <Link href="/aides-tva/">TVA à 10&nbsp;% possible sur l’entretien d’un logement de plus de deux ans.</Link></p>
+          <div className="cine-final-form">
+            <Estimator />
+          </div>
         </div>
       </section>
     </div>
