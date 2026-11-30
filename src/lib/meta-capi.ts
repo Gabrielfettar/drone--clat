@@ -62,7 +62,7 @@ export async function sendLeadConversion(c: LeadConversion) {
   const pixel = process.env.META_PIXEL_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID, token = process.env.META_CAPI_TOKEN;
   if (!pixel || !token) return 'non-configuré';
   try {
-    const r = await fetch(`https://graph.facebook.com/${process.env.META_GRAPH_VERSION || 'v23.0'}/${encodeURIComponent(pixel)}/events`, {
+    const r = await fetch(`https://graph.facebook.com/${process.env.META_GRAPH_VERSION || 'v27.0'}/${encodeURIComponent(pixel)}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(leadEventPayload(c)),
