@@ -8,6 +8,7 @@ import { aiConfigured, aiModel } from "@/lib/ai";
 import { GOOGLE_SCOPES, hasGoogleScope } from "@/lib/google";
 import { dialerSecret, dialerUrl } from "@/lib/dialer-link";
 import { pricingGrid } from "@/lib/deal-value";
+import { defaultCallerId, voiceConfigured } from "@/lib/voice";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Role } from "@prisma/client";
@@ -24,10 +25,11 @@ const env = (k: string) => Boolean(process.env[k]);
 export default async function IntegrationsPage() {
   const session = await auth();
   if (!session?.user || !can(session.user.role as Role, "settings.write")) notFound();
-  const [me, websiteLeads, dialerCalls] = await Promise.all([
+  const [me, websiteLeads, dialerCalls, crmCalls] = await Promise.all([
     prisma.user.findUnique({ where: { id: session.user.id }, select: { googleRefreshToken: true, googleEmail: true, googleScopes: true } }),
     prisma.lead.count({ where: { source: "WEBSITE" } }),
     prisma.call.count({ where: { source: "dialer" } }),
+    prisma.call.count({ where: { source: "crm-voice" } }),
   ]);
   const googleOk = Boolean(me?.googleRefreshToken) && hasGoogleScope(me?.googleScopes, GOOGLE_SCOPES.drive);
   const dialerOk = Boolean(dialerSecret() && dialerUrl());
@@ -55,7 +57,19 @@ export default async function IntegrationsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><PhoneCall className="h-4 w-4 text-gold-500" /> Dialer</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base"><PhoneCall className="h-4 w-4 text-gold-500" /> Téléphone intégré</CardTitle>
+          <CardDescription>Bouton « Appeler » sur les fiches et sessions d’appels sur les listes : l’appel passe par le navigateur (micro de l’ordinateur), puis se qualifie et s’enregistre sur la fiche.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Status ok={voiceConfigured()}>{voiceConfigured() ? "Compte Twilio renseigné." : "Compte Twilio manquant : définir TWILIO_ACCOUNT_SID et TWILIO_AUTH_TOKEN."}</Status>
+          <Status ok={Boolean(defaultCallerId())}>{defaultCallerId() ? `Numéro affiché aux prospects : ${defaultCallerId()}` : "Numéro affiché manquant : définir TWILIO_CALLER_ID (+33…, numéro acheté ou vérifié dans Twilio)."}</Status>
+          <p className="text-xs text-muted-foreground">{crmCalls} appel(s) passés depuis le CRM. Sans ces réglages, le bouton « Appeler » ouvre le téléphone de l’appareil.</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base"><PhoneCall className="h-4 w-4 text-gold-500" /> Dialer (3 lignes en parallèle)</CardTitle>
           <CardDescription>Envoi de listes de prospects au dialer depuis la page Prospects ; les appels et leurs qualifications reviennent sur les fiches.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">

@@ -142,3 +142,38 @@ test("équipes terrain : profil validé, équipiers, libellé de choix", async (
   const p = { id: "1", name: "Lucas", role: "FIELD" as const, isContractor: true, contractorCompany: "Lucas Drone", baseCity: "Noyon", skills: [], distanceKm: 23, busy: true };
   assert.equal(assignableLabel(p), "Lucas (Lucas Drone) — 23 km · déjà pris ce jour-là");
 });
+
+test("téléphone intégré : numéros au format international, issue technique d'un appel", async () => {
+  const { normalizeE164, outcomeFromDial, xmlEscape } = await import("./voice");
+  assert.equal(normalizeE164("06 12 34 56 78"), "+33612345678");
+  assert.equal(normalizeE164("03.44.12.34.56"), "+33344123456");
+  assert.equal(normalizeE164("+33 6 12 34 56 78"), "+33612345678");
+  assert.equal(normalizeE164("0033612345678"), "+33612345678");
+  assert.equal(normalizeE164("612345678"), "+33612345678");
+  assert.equal(normalizeE164("12"), null);
+  assert.equal(normalizeE164("pas un numéro"), null);
+  assert.equal(normalizeE164(null), null);
+  assert.equal(outcomeFromDial("completed", 42), "CONNECTED");
+  assert.equal(outcomeFromDial("completed", 0), "NO_ANSWER");
+  assert.equal(outcomeFromDial("busy", 0), "BUSY");
+  assert.equal(outcomeFromDial("no-answer", 0), "NO_ANSWER");
+  assert.equal(outcomeFromDial("failed", 0), "NO_ANSWER", "un échec technique n'est pas un faux numéro");
+  assert.equal(xmlEscape(`a&b<"c">`), "a&amp;b&lt;&quot;c&quot;&gt;");
+});
+
+test("téléphone intégré : seules les requêtes signées par Twilio sont acceptées", async () => {
+  const twilio = (await import("twilio")).default;
+  const { isFromTwilio } = await import("./voice");
+  process.env.TWILIO_ACCOUNT_SID = "ACtest"; process.env.TWILIO_AUTH_TOKEN = "jeton-de-test"; process.env.NEXTAUTH_URL = "https://crm.exemple.fr/";
+  delete process.env.TWILIO_VALIDATE;
+  const params = { CallSid: "CA123", From: "client:user1", leadId: "lead1" };
+  const url = "https://crm.exemple.fr/api/voice/twiml";
+  const good = twilio.getExpectedTwilioSignature("jeton-de-test", url, params);
+  // Derrière le proxy Railway, l'URL vue par l'app est interne : on vérifie bien sur l'URL publique
+  const req = (sig?: string) => new Request("http://0.0.0.0:8080/api/voice/twiml", { method: "POST", headers: sig ? { "x-twilio-signature": sig } : {} });
+  assert.equal(isFromTwilio(req(good), params), true);
+  assert.equal(isFromTwilio(req(good), { ...params, leadId: "autre" }), false, "paramètre modifié");
+  assert.equal(isFromTwilio(req("faux"), params), false);
+  assert.equal(isFromTwilio(req(), params), false, "sans signature");
+  delete process.env.TWILIO_ACCOUNT_SID; delete process.env.TWILIO_AUTH_TOKEN; delete process.env.NEXTAUTH_URL;
+});
