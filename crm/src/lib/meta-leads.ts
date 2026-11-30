@@ -8,7 +8,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * Pur (sans base) : testé dans meta-leads.test.ts.
  */
 
-export const META_GRAPH_VERSION = process.env.META_GRAPH_VERSION || "v23.0";
+export const META_GRAPH_VERSION = process.env.META_GRAPH_VERSION || "v27.0";
 
 /** Source CRM d'une demande du site, d'après l'origine calculée par le site. */
 export function websiteSource(w: { acquisition?: string; utmSource?: string }): "META_ADS" | "GOOGLE" | "WEBSITE" {
@@ -122,4 +122,28 @@ export async function fetchGraphLead(leadgenId: string, pageToken: string): Prom
   const json = (await res.json().catch(() => ({}))) as GraphLead & { error?: { message?: string } };
   if (!res.ok || json.error) throw new Error(`Graph ${res.status} ${json.error?.message ?? ""}`.trim());
   return json;
+}
+
+/**
+ * La clé fournie peut être une clé d'utilisateur système (permanente) : on en déduit la clé de la page
+ * (GET /{page}?fields=access_token), mise en cache 1 h. Si ça échoue, on utilise la clé telle quelle.
+ */
+let pageTokenCache: { at: number; source: string; token: string } | null = null;
+export async function resolvePageToken(token: string, pageId: string | undefined) {
+  if (!pageId) return token;
+  if (pageTokenCache && pageTokenCache.source === token && Date.now() - pageTokenCache.at < 3600_000) return pageTokenCache.token;
+  try {
+    const res = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(pageId)}?fields=access_token`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    const json = (await res.json().catch(() => ({}))) as { access_token?: string };
+    if (res.ok && json.access_token) {
+      pageTokenCache = { at: Date.now(), source: token, token: json.access_token };
+      return json.access_token;
+    }
+  } catch {
+    /* on garde la clé d'origine */
+  }
+  return token;
 }

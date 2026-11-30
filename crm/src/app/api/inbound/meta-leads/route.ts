@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { fetchGraphLead, leadgenEvents, parseGraphLead, validMetaSignature } from "@/lib/meta-leads";
+import { fetchGraphLead, leadgenEvents, parseGraphLead, resolvePageToken, validMetaSignature } from "@/lib/meta-leads";
 import { ingestMetaLead } from "@/lib/lead-ingest";
 import { recordAutomation } from "@/lib/automations";
 
@@ -36,11 +36,12 @@ export async function POST(req: Request) {
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: "JSON invalide" }, { status: 400 }); }
 
   const allowedPage = process.env.META_PAGE_ID;
+  const leadToken = await resolvePageToken(pageToken, allowedPage);
   let created = 0, failed = 0;
   for (const ev of leadgenEvents(body).slice(0, 20)) {
     if (allowedPage && ev.pageId && ev.pageId !== allowedPage) continue;
     try {
-      const fields = parseGraphLead(await fetchGraphLead(ev.leadgenId, pageToken));
+      const fields = parseGraphLead(await fetchGraphLead(ev.leadgenId, leadToken));
       const r = await ingestMetaLead(ev.leadgenId, fields);
       if ("leadId" in r && r.leadId) {
         created += 1;
