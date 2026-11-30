@@ -7,6 +7,8 @@ import {
 } from '@/lib/lead';
 import { track } from '@/components/layout/Analytics';
 import { captureAttribution } from '@/lib/attribution';
+import { metaTrack } from '@/components/layout/MetaPixel';
+import { adsAllowed } from '@/lib/consent';
 
 type Data = Record<string, string>;
 type Errors = Record<string, string>;
@@ -159,11 +161,12 @@ export function Estimator() {
     Object.entries(captureAttribution()).forEach(([k, v]) => v && fd.append(k, v));
     for (const f of files) fd.append('photos', await shrink(f));
     fd.append('_e', String(Date.now() - started.current));
+    if (adsAllowed()) fd.append('_ads', '1'); // accord cookies publicitaires : autorise l'envoi de la conversion à Meta
     fd.append('website', (document.getElementById(`${id}-website`) as HTMLInputElement | null)?.value ?? '');
     try {
       const r = await fetch('/api/devis', { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) { progress.current.done = true; clearDraft(); setStatus({ s: 'ok', ref: j.ref, ack: j.ack === true }); track('devis_submit', { service: data.service ?? '' }); head.current?.focus(); return; }
+      if (r.ok && j.ok) { progress.current.done = true; clearDraft(); setStatus({ s: 'ok', ref: j.ref, ack: j.ack === true }); track('devis_submit', { service: data.service ?? '' }); metaTrack('Lead', { content_name: data.service ?? 'devis' }, j.ref); head.current?.focus(); return; }
       if (j.fields) setErrors(j.fields);
       setStatus({ s: 'error', msg: j.error || 'Envoi impossible. Réessayez dans un instant.' });
     } catch {

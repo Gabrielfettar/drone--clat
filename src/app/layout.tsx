@@ -11,6 +11,8 @@ import { RevealInit } from '@/components/layout/RevealInit';
 import { StickyCta } from '@/components/layout/StickyCta';
 import { Analytics } from '@/components/layout/Analytics';
 import { AttributionInit } from '@/components/layout/AttributionInit';
+import { MetaPixel } from '@/components/layout/MetaPixel';
+import { ConsentBanner } from '@/components/layout/ConsentBanner';
 import { JsonLd } from '@/components/ui/JsonLd';
 import { site, absoluteUrl } from '@/config/site';
 import { organizationSchema, websiteSchema } from '@/lib/schema';
@@ -38,6 +40,8 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
   icons: { icon: '/favicon.svg' },
   formatDetection: { telephone: false },
+  // Vérification du domaine dans Meta Business (code public, réglé par variable d'environnement).
+  ...(process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION ? { other: { 'facebook-domain-verification': process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: '#0A1F37', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
@@ -55,6 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RevealInit />
         <AttributionInit />
         <Analytics />
+        <MetaPixel />
+        <ConsentBanner />
         <JsonLd data={[organizationSchema(), websiteSchema()]} />
       </body>
     </html>

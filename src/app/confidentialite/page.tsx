@@ -87,6 +87,7 @@ export default function ConfidentialitePage() {
               <li><strong>L’hébergeur du site</strong> : Railway Corporation (railway.com) <Todo label="coordonnées de l’hébergeur à compléter" />.</li>
               <li><strong>Notre messagerie professionnelle</strong>, où les demandes sont reçues : <Todo />.</li>
             </ul>
+            <p><strong>Publicités Meta (Facebook, Instagram).</strong> Uniquement si vous avez accepté les cookies publicitaires, nous transmettons à Meta Platforms Ireland Ltd. le fait que vous avez envoyé une demande, avec votre e-mail et votre téléphone sous forme d’empreinte chiffrée irréversible (SHA-256), pour mesurer l’efficacité de nos publicités. Base légale : votre consentement, que vous pouvez retirer à tout moment (lien « Gérer les cookies »). Si vous remplissez un formulaire de demande directement sur Facebook ou Instagram, vos réponses nous parviennent par Meta et sont traitées comme une demande faite sur ce site. Voir la page <a href="/cookies/">Cookies</a>.</p>
             <p>Si votre chantier nécessite l’intervention d’un couvreur, nous vous communiquons ses coordonnées : nous ne lui transmettons les vôtres qu’avec votre accord.</p>
 
             <h2>Sécurité</h2>

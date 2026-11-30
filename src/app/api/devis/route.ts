@@ -6,6 +6,7 @@ import { leadNotificationEmail, leadConfirmationEmail } from '@/lib/emails';
 import { sourceLabel } from '@/lib/attribution';
 import { checkFiles, type CheckedFile } from '@/lib/files';
 import { rateLimit } from '@/lib/rate-limit';
+import { sendLeadConversion } from '@/lib/meta-capi';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -146,8 +147,12 @@ export async function POST(req: Request) {
   const id = ref();
   try {
     const via = await deliver(parsed.data, id, files.files);
-    const ack = await confirmToProspect(parsed.data, id, files.files.length, via);
-    console.info(`[devis] ${id} reçu (${via}, ${files.files.length} photo(s), accusé ${ack})`); // aucune donnée personnelle dans les logs
+    const l = parsed.data;
+    const [ack, meta] = await Promise.all([
+      confirmToProspect(l, id, files.files.length, via),
+      form.get('_ads') === '1' ? sendLeadConversion({ eventId: id, email: l.email, phone: l.phone, postalCode: l.postalCode, city: l.city, service: l.service, ip, req }) : Promise.resolve('sans accord'),
+    ]);
+    console.info(`[devis] ${id} reçu (${via}, ${files.files.length} photo(s), accusé ${ack}, Meta ${meta})`); // aucune donnée personnelle dans les logs
     return NextResponse.json({ ok: true, ref: id, ack: ack === 'envoyé' });
   } catch (e) {
     console.error(`[devis] ${id} échec d'envoi: ${(e as Error).message}`);

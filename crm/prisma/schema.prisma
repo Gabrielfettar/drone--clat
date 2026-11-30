@@ -157,6 +157,7 @@ enum AcquisitionSource {
   PHONE_INBOUND
   FLYER
   GOOGLE
+  META_ADS
   OTHER
 }
 
@@ -203,6 +204,12 @@ model Lead {
   longitude  Float?
   distanceKm Int? // depuis la base (Compiègne)
 
+  // Publicité d'origine (campagne Meta / Google, ou utm_* du site) : page « Campagnes Meta »
+  adCampaign String?
+  adSet      String?
+  adName     String?
+  adPlatform String? // Facebook, Instagram, site…
+
   status              LeadStatus        @default(NEW)
   source              AcquisitionSource @default(MANUAL)
   score               Int               @default(50) // 0–100 quality
@@ -239,6 +246,7 @@ model Lead {
   @@index([ownerId])
   @@index([region])
   @@index([score])
+  @@index([source, createdAt])
 }
 
 model Company {
