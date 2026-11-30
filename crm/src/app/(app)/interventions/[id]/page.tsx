@@ -85,7 +85,7 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
               <CardHeader><CardTitle className="text-sm">Opportunité</CardTitle></CardHeader>
               <CardContent className="text-sm">
                 <Link href={`/pipeline?deal=${i.deal.id}`} className="hover:text-gold-600">{i.deal.title}</Link>
-                {i.deal.quoteNumber && <p className="text-xs text-muted-foreground">Devis {i.deal.quoteNumber}</p>}
+                {i.deal.quoteNumber && <p className="text-xs text-muted-foreground">Devis {i.quoteId ? <Link href={`/quotes/${i.quoteId}`} className="underline">{i.deal.quoteNumber}</Link> : i.deal.quoteNumber}</p>}
               </CardContent>
             </Card>
           )}
