@@ -7,7 +7,7 @@ import { site, isKnown } from '@/config/site';
 
 export const metadata: Metadata = {
   title: 'Demande d’étude et devis gratuit',
-  description: 'Votre demande en 1 minute et 3 étapes : bâtiment, photos facultatives, coordonnées. Étude gratuite et devis détaillé sous 48 h ouvrées, sans engagement.',
+  description: 'Votre demande en 1 minute et 4 étapes : bâtiment, photos facultatives, coordonnées, récapitulatif. Étude gratuite et devis détaillé sous 48 h ouvrées, sans engagement.',
   alternates: { canonical: '/contact/' },
 };
 
@@ -23,7 +23,7 @@ export default function ContactPage() {
   return (
     <>
       <PageHero crumbs={[{ href: '/contact/', label: 'Contact' }]} eyebrow="Étude gratuite" title="Décrivez votre chantier, nous faisons l’étude."
-        lede="Trois étapes, une minute, quelques photos si vous en avez, et vous recevez sous 48 h ouvrées une réponse avec un devis détaillé. Aucun engagement." />
+        lede="Quatre étapes courtes, une minute, quelques photos si vous en avez, et vous recevez sous 48 h ouvrées une réponse avec un devis détaillé. Aucun engagement." />
       <section className="section" id="formulaire" aria-label="Formulaire de demande d’étude">
         <div className="container layout-aside">
           <Estimator />

@@ -130,12 +130,13 @@ test("équipes terrain : profil validé, équipiers, libellé de choix", async (
   const { teamMemberInput, teamMemberData } = await import("./team");
   const { assignableLabel } = await import("./team-shared");
   const { toData } = await import("./interventions");
-  const ok = teamMemberInput.parse({ name: "Lucas Martin", email: " Lucas@Exemple.fr ", password: "abcdefgh12", isContractor: true, contractorCompany: "Lucas Drone", baseCity: "" });
+  const ok = teamMemberInput.parse({ name: "Lucas Martin", email: " Lucas@Exemple.fr ", password: "abcdefgh1234", isContractor: true, contractorCompany: "Lucas Drone", baseCity: "" });
   assert.equal(ok.email, "lucas@exemple.fr");
   assert.equal(ok.role, "FIELD", "accès limité par défaut");
   assert.equal(teamMemberData(ok).baseCity, null);
   assert.ok(!("password" in teamMemberData(ok)), "le mot de passe n'est jamais copié tel quel");
   assert.throws(() => teamMemberInput.parse({ name: "X", email: "x@y.fr", role: "ADMIN" }), "on ne crée pas d'admin depuis l'écran équipes");
+  assert.throws(() => teamMemberInput.parse({ name: "Y", email: "y@y.fr", password: "court12345" }), "mot de passe de moins de 12 caractères refusé");
   assert.deepEqual(toData({ title: "T", pilotId: "a", crewIds: ["a", "b", "b"] }, "create").crew, { connect: [{ id: "b" }] });
   assert.deepEqual(toData({ crewIds: [] }, "update").crew, { set: [] });
   const p = { id: "1", name: "Lucas", role: "FIELD" as const, isContractor: true, contractorCompany: "Lucas Drone", baseCity: "Noyon", skills: [], distanceKm: 23, busy: true };

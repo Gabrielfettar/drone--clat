@@ -15,7 +15,7 @@ const opt = (max: number) => z.string().trim().max(max).optional().nullable();
 export const teamMemberInput = z.object({
   name: z.string().trim().min(2, "Nom requis").max(120),
   email: z.string().trim().toLowerCase().email("Email invalide").max(200),
-  password: z.string().min(8, "Mot de passe : 8 caractères minimum").max(200).optional(),
+  password: z.string().min(12, "Mot de passe : 12 caractères minimum").max(200).optional(),
   role: z.enum(["FIELD", "OPERATOR"]).default("FIELD"),
   phone: opt(40),
   title: opt(120),

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import type { Role } from "@prisma/client";
 import { syncInboxes } from "@/lib/inbox";
 import { ingestEmailLeads, ingestWebsiteLeads, resetInboundCheckpoints, revalueOpenDeals } from "@/lib/lead-ingest";
 
@@ -18,8 +20,14 @@ export async function POST(req: Request) {
   if (!session?.user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   // {full:true} → re-evaluate every sender of the last 90 days, not just unchecked ones
+  const role = session.user.role as Role;
+  if (!can(role, "lead.create")) return NextResponse.json({ error: "Interdit" }, { status: 403 });
   const { full } = (await req.json().catch(() => ({}))) as { full?: boolean };
-  if (full) await resetInboundCheckpoints();
+  // La remise à zéro des points de contrôle relit 90 jours de courrier : réservée aux administrateurs.
+  if (full) {
+    if (!can(role, "settings.write")) return NextResponse.json({ error: "Interdit" }, { status: 403 });
+    await resetInboundCheckpoints();
+  }
 
   const result: Record<string, unknown> = {};
   try {

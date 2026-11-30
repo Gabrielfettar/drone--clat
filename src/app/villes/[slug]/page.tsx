@@ -210,7 +210,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
         url: absoluteUrl(`/villes/${c.slug}/`),
       }} />
 
-      <CtaBand title={`Votre toit à ${c.name}, étudié gratuitement.`} text="Trois étapes, quelques photos si vous en avez : nous revenons vers vous sous 48 h ouvrées avec une étude et un devis détaillé." cta="Recevoir mon étude gratuite" href={`/contact/?ville=${encodeURIComponent(c.name)}`} />
+      <CtaBand title={`Votre toit à ${c.name}, étudié gratuitement.`} text="Une minute, quelques photos si vous en avez : nous revenons vers vous sous 48 h ouvrées avec une étude et un devis détaillé." cta="Recevoir mon étude gratuite" href={`/contact/?ville=${encodeURIComponent(c.name)}`} />
     </>
   );
 }

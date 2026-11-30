@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Wipes ALL business data (leads, companies, deals, calls, tasks, campaigns,
- * activities, audit logs). Keeps users, sessions, accounts intact so admins
- * stay logged in.
+ * activities). Keeps users, sessions, accounts and the audit log intact.
+ * Disabled unless ALLOW_WIPE=1.
  *
  * Super Admin only.
  */
@@ -20,6 +20,12 @@ export async function POST(req: Request) {
 
   if (!session?.user || role !== "SUPER_ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // Fermée par défaut : l'effacement total n'existe que si ALLOW_WIPE=1 est posé volontairement
+  // (base de test). En production, ne jamais définir cette variable.
+  if (process.env.ALLOW_WIPE !== "1") {
+    await logAudit({ userId: session.user.id, action: "admin.wipe.refused", entityType: "Workspace" });
+    return NextResponse.json({ error: "Effacement désactivé sur cet environnement (ALLOW_WIPE absent)." }, { status: 403 });
   }
 
   // Optional safety check: require body { confirm: "WIPE" }
@@ -39,7 +45,6 @@ export async function POST(req: Request) {
 
   // Order matters: respect FK constraints
   const [
-    auditLogs,
     campaignMembers,
     campaigns,
     tasks,
@@ -49,7 +54,6 @@ export async function POST(req: Request) {
     leads,
     companies,
   ] = await prisma.$transaction([
-    prisma.auditLog.deleteMany({}),
     prisma.campaignMember.deleteMany({}),
     prisma.campaign.deleteMany({}),
     prisma.task.deleteMany({}),
@@ -66,7 +70,6 @@ export async function POST(req: Request) {
     entityType: "Workspace",
     metadata: {
       counts: {
-        auditLogs: auditLogs.count,
         campaigns: campaigns.count,
         tasks: tasks.count,
         calls: calls.count,
@@ -81,7 +84,6 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     deleted: {
-      auditLogs: auditLogs.count,
       campaignMembers: campaignMembers.count,
       campaigns: campaigns.count,
       tasks: tasks.count,

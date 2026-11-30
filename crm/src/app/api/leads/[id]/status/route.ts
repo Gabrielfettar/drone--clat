@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
 import { LEAD_STATUS_META } from "@/lib/constants";
+import { leadScope } from "@/lib/lead-access";
 import type { Role, LeadStatus } from "@prisma/client";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -18,7 +19,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
-  const previous = await prisma.lead.findUnique({ where: { id }, select: { status: true } });
+  const scope = leadScope(role, session.user.id);
+  if (!scope) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const previous = await prisma.lead.findFirst({ where: { id, ...scope }, select: { status: true } });
+  if (!previous) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const lead = await prisma.lead.update({
     where: { id },
     data: { status: status as LeadStatus, lastContactAt: new Date() },

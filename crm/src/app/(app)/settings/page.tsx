@@ -91,7 +91,7 @@ export default async function SettingsPage() {
             </div>
             <div className="space-y-1.5">
               <Label>Nouveau mot de passe</Label>
-              <Input type="password" placeholder="Min 8 caractères" disabled />
+              <Input type="password" placeholder="12 caractères minimum" disabled />
             </div>
             <Button variant="outline" disabled>Changer le mot de passe</Button>
           </CardContent>

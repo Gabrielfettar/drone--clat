@@ -8,6 +8,7 @@ import type { CampaignChannel, ClientType, Role } from "@prisma/client";
 export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!can(session.user.role as Role, "campaign.read")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const campaigns = await prisma.campaign.findMany({
     orderBy: { updatedAt: "desc" },
     take: 100,
