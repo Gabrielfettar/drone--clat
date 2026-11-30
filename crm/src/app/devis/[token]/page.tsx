@@ -28,7 +28,11 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900" style={{ colorScheme: "light" }}>
       <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
-        <p className="text-sm font-bold uppercase tracking-wider text-[#0a1f37]">{company.tradeName}</p>
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-drone-eclat.png" alt="" width={44} height={44} className="h-11 w-11" />
+          <p className="text-sm font-bold uppercase tracking-wider text-[#0a1f37]">{company.tradeName}</p>
+        </div>
         <h1 className="mt-4 text-2xl font-bold sm:text-3xl">Devis {quote.number}</h1>
         <p className="mt-1 text-slate-600">{quote.title}</p>
 

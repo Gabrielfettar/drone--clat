@@ -26,6 +26,15 @@ function fontBytes() {
   return fontCache;
 }
 
+/** Logo de la marque (public/brand). Absent → en-tête texte seul. */
+let logoCache: Uint8Array | null | undefined;
+function logoBytes() {
+  if (logoCache !== undefined) return logoCache;
+  try { logoCache = fs.readFileSync(path.join(process.cwd(), "public", "brand", "logo-drone-eclat.png")); }
+  catch { logoCache = null; }
+  return logoCache;
+}
+
 const dateFr = (d: Date) => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 const qty = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/[  ]/g, " ");
 
@@ -71,10 +80,18 @@ export async function quotePdf(quote: Quote & { lines: QuoteLine[] }) {
     y -= 18;
   }
 
-  // En-tête : entreprise à gauche, devis à droite
-  text(company.tradeName.toUpperCase(), M, y, { font: fb, size: 16, color: INK });
+  // En-tête : logo + entreprise à gauche, devis à droite
+  const logo = logoBytes();
+  let nameX = M;
+  if (logo) {
+    const img = await doc.embedPng(logo);
+    const s = 46;
+    page.drawImage(img, { x: M - 4, y: y - s + 14, width: s, height: s });
+    nameX = M + s + 4;
+  }
+  text(company.tradeName.toUpperCase(), nameX, y, { font: fb, size: 16, color: INK });
   right("DEVIS", W - M, y, { font: fb, size: 16, color: BLUE });
-  y -= 16;
+  y -= logo ? 40 : 16;
   const issuer = [
     company.name || "[raison sociale à compléter]",
     company.legalForm || "[forme juridique à compléter]",

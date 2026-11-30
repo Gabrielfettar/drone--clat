@@ -35,7 +35,9 @@ export async function emailQuote(quote: Quote & { lines: QuoteLine[] }, userId: 
     "Nous restons à votre disposition pour toute question.",
     signature || `${company.tradeName}\n${company.email}${company.phone ? `\n${company.phone}` : ""}`,
   ].join("\n\n");
+  const logoUrl = link.replace(/\/devis\/[^/]+$/, "/brand/logo-drone-eclat.png");
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#0a1f37;max-width:560px">
+<p style="margin:0 0 20px"><img src="${esc(logoUrl)}" alt="${esc(company.tradeName)}" width="56" height="56" style="display:block"/></p>
 ${esc(intro).replace(/\n/g, "<br/>")}
 <p>Montant : <strong>${euros(quote.totalHtCents)} HT</strong>, soit ${euros(quote.totalTtcCents)} TTC.<br/>Devis valable jusqu'au ${dateFr(quote.validUntil)}.</p>
 <p style="margin:24px 0"><a href="${esc(link)}" style="background:#0071c2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold;display:inline-block">Consulter et accepter le devis</a></p>
