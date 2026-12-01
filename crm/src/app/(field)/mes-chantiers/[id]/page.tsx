@@ -53,9 +53,9 @@ export default async function MyInterventionPage({ params }: { params: Promise<{
         <p className="text-sm text-muted-foreground">{[i.services.join(", "), i.surfaceM2 ? `${i.surfaceM2} m²` : null, i.lead?.building, i.lead?.material].filter(Boolean).join(" · ")}</p>
       </div>
 
-      <Link href={`/mes-chantiers/process?chantier=${i.id}${i.surfaceM2 ? `&m2=${i.surfaceM2}` : ""}`} className="flex items-center gap-3 rounded-xl bg-navy-900 p-4 text-white">
+      <Link href={`/process-intervention?chantier=${i.id}${i.surfaceM2 ? `&m2=${i.surfaceM2}` : ""}`} className="flex items-center gap-3 rounded-xl bg-navy-900 p-4 text-white">
         <BookOpenCheck className="h-6 w-6 shrink-0 text-gold-300" />
-        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Process chantier et dosage Dalep</span><span className="block text-xs text-navy-200">{i.surfaceM2 ? `Quantités calculées pour ${i.surfaceM2} m²` : "Check-list de la veille au rangement"}</span></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Process d’intervention et dosage Dalep</span><span className="block text-xs text-navy-200">{i.surfaceM2 ? `Quantités calculées pour ${i.surfaceM2} m²` : "Check-list de la veille au rangement"}</span></span>
       </Link>
 
       <section className="space-y-3 rounded-xl border border-black/5 bg-card p-4">

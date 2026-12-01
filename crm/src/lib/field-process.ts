@@ -1,5 +1,5 @@
 /**
- * Process chantier des équipes terrain : produits Dalep et calcul des dosages.
+ * Process d’intervention des équipes terrain : produits Dalep et calcul des dosages.
  * Chiffres tirés des fiches techniques officielles Dalep (dalep.net, v. 30/09/2024) :
  * - DALEP 2100 (bidon vert) : 1 L de concentré + 7 L d'eau = 8 L de mélange ; 0,5 L de mélange par m² ;
  *   support sec ; 2 h sans pluie ; ne pas rincer ; pas par gel.

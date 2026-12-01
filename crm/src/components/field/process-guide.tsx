@@ -160,7 +160,7 @@ export function ProcessSteps({ scope }: { scope: string }) {
   const done = Object.values(checked).filter(Boolean).length;
   return (
     <div className="space-y-3">
-      <div className="sticky top-[57px] z-[5] -mx-4 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+      <div className="sticky top-[101px] z-[5] -mx-4 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-navy-100" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Avancement du process">
           <div className="h-full rounded-full bg-gold-500 transition-[width] duration-300" style={{ width: `${(done / total) * 100}%` }} />
         </div>
@@ -171,7 +171,7 @@ export function ProcessSteps({ scope }: { scope: string }) {
         {STEPS.map((s, idx) => {
           const stepDone = s.items.every((_, k) => checked[`${s.id}.${k}`]);
           return (
-            <li key={s.id} id={s.id} className={`scroll-mt-28 rounded-xl border bg-card p-4 ${stepDone ? "border-emerald-300" : "border-black/5"}`}>
+            <li key={s.id} id={s.id} className={`scroll-mt-40 rounded-xl border bg-card p-4 ${stepDone ? "border-emerald-300" : "border-black/5"}`}>
               <div className="flex items-start gap-3">
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${stepDone ? "bg-emerald-600 text-white" : "bg-navy-900 text-white"}`}>
                   {stepDone ? <Check className="h-4 w-4" /> : idx + 1}

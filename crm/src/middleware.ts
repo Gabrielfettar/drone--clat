@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/email-open/",  "/api/sequences/run", "/api/sequences/warmup", "/api/dialer/webhook", "/api/inbound/", "/api/voice/twiml", "/api/voice/dial-done", "/devis/", "/api/public/quotes/", "/_next", "/favicon.ico"];
 
-const FIELD_PATHS = ["/mes-chantiers", "/api/my", "/logout"];
+const FIELD_PATHS = ["/mes-chantiers", "/process-intervention", "/api/my", "/logout"];
 
 export default auth((req) => {
   const { nextUrl } = req;
