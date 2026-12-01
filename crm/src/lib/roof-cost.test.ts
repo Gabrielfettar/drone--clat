@@ -99,3 +99,9 @@ test("réglages du formulaire nettoyés", () => {
   assert.equal(s.coefficient, null);
   assert.equal(s.defaultPitchDeg, 60);
 });
+
+test("rectangle orienté : centre et direction du faîtage", () => {
+  const b = orientedBox(toLocal(rect, O));
+  assert.ok(Math.abs(b.cx - 5) < 0.05 && Math.abs(b.cy - 4) < 0.05);
+  assert.ok(Math.abs(Math.abs(Math.cos(b.angle)) - 1) < 1e-6); // faîtage est-ouest (grand côté de 10 m)
+});
