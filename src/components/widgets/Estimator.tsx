@@ -14,7 +14,7 @@ type Data = Record<string, string>;
 type Errors = Record<string, string>;
 
 const STEPS = [
-  { key: 'project', title: 'Votre projet', fields: ['building', 'service', 'postalCode', 'city'] },
+  { key: 'project', title: 'Votre projet', fields: ['building', 'service', 'address', 'postalCode', 'city'] },
   { key: 'photos', title: 'Photos et précisions', fields: ['surface', 'material', 'height', 'condition', 'access', 'message'] },
   { key: 'contact', title: 'Où vous envoyer l’étude ?', fields: ['name', 'phone', 'email'] },
   { key: 'recap', title: 'Vérifiez et envoyez', fields: ['consent'] },
@@ -22,7 +22,7 @@ const STEPS = [
 
 /** Brouillon : les réponses (jamais les photos) sont gardées dans l'onglet le temps de la visite, pour ne rien perdre en cas de rechargement. */
 const DRAFT_KEY = 'de-devis-brouillon';
-const DRAFT_FIELDS = ['building', 'service', 'postalCode', 'city', 'surface', 'material', 'height', 'condition', 'access', 'message', 'name', 'phone', 'email'];
+const DRAFT_FIELDS = ['building', 'service', 'address', 'postalCode', 'city', 'surface', 'material', 'height', 'condition', 'access', 'message', 'name', 'phone', 'email'];
 function readDraft(): { data: Data; step: number } | null {
   try { const j = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null'); return j && typeof j.data === 'object' ? { data: j.data, step: Number(j.step) || 0 } : null; } catch { return null; }
 }
@@ -118,8 +118,9 @@ export function Estimator() {
     const errs: Errors = {};
     for (const f of fields) {
       const r = shape[f].safeParse(data[f] === undefined ? (f === 'consent' ? undefined : '') : data[f]);
-      const optional = !['building', 'service', 'postalCode', 'city', 'name', 'phone', 'email', 'consent'].includes(f);
-      if (!r.success && !(optional && (data[f] === undefined || data[f] === ''))) errs[f] = r.error.issues[0].message;
+      const optional = !['building', 'service', 'address', 'postalCode', 'city', 'name', 'phone', 'email', 'consent'].includes(f);
+      if (f === 'address' && (data.address ?? '').trim().length < 4) errs[f] = 'Indiquez le numéro et la rue.';
+      else if (!r.success && !(optional && (data[f] === undefined || data[f] === ''))) errs[f] = r.error.issues[0].message;
     }
     setErrors(errs);
     return errs;
@@ -232,6 +233,7 @@ export function Estimator() {
               <legend>Intervention souhaitée</legend>
               <Choices name="service" options={SERVICES} value={data.service} onChange={(v) => set('service', v)} error={errors.service} />{err('service')}
             </fieldset>
+            <div className="field"><label htmlFor={`${id}-address`}>Adresse du bâtiment</label><input className="input" autoComplete="street-address" placeholder="Numéro et rue" {...inputProps('address')} /><p className="hint" id={`${id}-address-h`}>Pour mesurer votre toiture sur la vue aérienne, sans déplacement.</p>{err('address')}</div>
             <div className="est-grid">
               <div className="field"><label htmlFor={`${id}-postalCode`}>Code postal</label><input className="input" inputMode="numeric" maxLength={5} autoComplete="postal-code" {...inputProps('postalCode')} />{err('postalCode')}</div>
               <div className="field"><label htmlFor={`${id}-city`}>Commune</label><input className="input" autoComplete="address-level2" {...inputProps('city')} />{err('city')}</div>
@@ -298,7 +300,7 @@ export function Estimator() {
           <div className="est-stack">
             <dl className="recap">
               {([
-                ['Intervention', data.service, 0], ['Bâtiment', data.building, 0], ['Commune', [data.postalCode, data.city].filter(Boolean).join(' '), 0],
+                ['Intervention', data.service, 0], ['Bâtiment', data.building, 0], ['Adresse', [data.address, data.postalCode, data.city].filter(Boolean).join(' '), 0],
                 ['Surface estimée', data.surface ? `${data.surface} m²` : '', 1], ['Matériau', data.material, 1], ['Hauteur', data.height, 1], ['État', data.condition, 1], ['Accès', data.access, 1],
                 ['Photos', files.length ? `${files.length} photo${files.length > 1 ? 's' : ''}` : 'Aucune (facultatif)', 1], ['Message', data.message, 1],
                 ['Nom', data.name, 2], ['Téléphone', data.phone, 2], ['E-mail', data.email, 2],

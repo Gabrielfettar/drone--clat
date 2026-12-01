@@ -48,6 +48,8 @@ import { aiConfigured } from "@/lib/ai";
 import { EditPropertyDialog } from "@/components/leads/edit-property-dialog";
 import { CreateInterventionDialog } from "@/components/interventions/create-intervention-dialog";
 import { CreateQuoteButton } from "@/components/quotes/create-quote-button";
+import { RoofEstimatePanel } from "@/components/leads/roof-estimate-panel";
+import { roofView } from "@/lib/roof-estimate";
 import { leadScope } from "@/lib/lead-access";
 import { QUOTE_STATUS_LABEL } from "@/lib/quotes";
 import { euros } from "@/lib/quote-math";
@@ -111,6 +113,8 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   if (!lead) notFound();
 
   const canWrite = can(role, "lead.update");
+  const canCost = canWrite && can(role, "quote.write");
+  const roof = canCost ? await roofView(lead.id).catch(() => null) : null;
   const fullName = `${lead.firstName} ${lead.lastName}`;
   // The most recent transcribed call is shown expanded
   const firstTranscriptIndex = lead.calls.findIndex((c: { transcript: string | null }) => Boolean(c.transcript));
@@ -350,6 +354,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
 
         {/* Tabs */}
         <div className="lg:col-span-2 space-y-4">
+          {canCost && <RoofEstimatePanel leadId={lead.id} initial={roof} hasAddress={Boolean(lead.streetAddress)} canEditSettings={can(role, "settings.write")} />}
           <Tabs defaultValue="timeline">
             <TabsList>
               <TabsTrigger value="timeline">Chronologie</TabsTrigger>

@@ -105,6 +105,7 @@ test('estimateur : 4 étapes, validation, photo, récapitulatif, envoi réel, ac
   await expect(page.getByText('Choisissez un type de bâtiment.')).toBeVisible();
   await page.getByRole('radio', { name: 'Maison individuelle' }).check();
   await expect(page.getByRole('radio', { name: 'Démoussage / traitement de toiture' })).toBeChecked(); // prérempli depuis l'URL
+  await page.getByLabel('Adresse du bâtiment').fill('12 rue Solférino');
   await page.getByLabel('Code postal').fill('60200');
   await page.getByLabel('Commune').fill('Compiègne');
   await next.click();
@@ -156,6 +157,7 @@ test('estimateur : le brouillon survit à un rechargement et peut être effacé'
   await page.goto('/contact/');
   await page.getByRole('radio', { name: 'Immeuble' }).check();
   await page.getByRole('radio', { name: 'Nettoyage de façade' }).check();
+  await page.getByLabel('Adresse du bâtiment').fill('3 place Henri IV');
   await page.getByLabel('Code postal').fill('60300');
   await page.getByLabel('Commune').fill('Senlis');
   await page.getByRole('button', { name: /Continuer/ }).click();
