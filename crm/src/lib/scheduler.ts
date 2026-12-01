@@ -6,6 +6,7 @@ import { archiveCallsToDrive } from "@/lib/drive-archive";
 import { enrichLinkedInBatch } from "@/lib/linkedin";
 import { ingestEmailLeads, ingestWebsiteLeads, revalueOpenDeals } from "@/lib/lead-ingest";
 import { sendDueFollowUps } from "@/lib/lead-followups";
+import { estimatePendingRoofs } from "@/lib/roof-estimate";
 import { disabledAutomations } from "@/lib/automations";
 import { AUTOMATION_RULES, ruleEnabled } from "@/lib/automation-rules";
 
@@ -52,6 +53,7 @@ export async function runOutreachCycle() {
     await step("inboundEmails", () => ingestEmailLeads());
     await step("websiteLeads", () => ingestWebsiteLeads());
     await step("dealValues", () => revalueOpenDeals());
+    await step("roofEstimates", () => estimatePendingRoofs());
     await step("driveArchive", () => archiveCallsToDrive());
     await step("linkedin", () => enrichLinkedInBatch());
     await step("warmup", () => runWarmupTick());

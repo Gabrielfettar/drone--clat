@@ -29,6 +29,7 @@ export const AUTOMATION_RULES: readonly AutomationRule[] = [
   { id: "lead.inbound_task", group: "Prospects", kind: "event", when: "Une nouvelle demande arrive (site, e-mail)", then: "Tâche « Rappeler et chiffrer » sous 24 h pour le responsable", href: "/tasks", where: "Tâches", note: "La fiche prospect est toujours créée, même si cette règle est coupée." },
   { id: "sched.websiteLeads", group: "Prospects", kind: "scheduled", step: "websiteLeads", when: "Toutes les 10 min", then: "Relit le Google Sheet des demandes du site et crée les fiches manquantes (secours du formulaire)", href: "/leads", where: "Prospects & clients" },
   { id: "sched.inboundEmails", group: "Prospects", kind: "scheduled", step: "inboundEmails", when: "Toutes les 10 min", then: "Transforme les e-mails de demande reçus en fiches prospects", href: "/leads", where: "Prospects & clients" },
+  { id: "sched.roofEstimates", group: "Prospects", kind: "scheduled", step: "roofEstimates", when: "Toutes les 10 min", then: "Calcule la surface du toit et le coût de revient des prospects qui ont une adresse (IGN, Google en option)", href: "/leads", where: "Fiche prospect → Toiture et coût de revient", note: "Usage interne : le client ne reçoit aucun prix. Le bouton « Recalculer » de la fiche marche même si la règle est coupée." },
   { id: "sched.dealValues", group: "Prospects", kind: "scheduled", step: "dealValues", when: "Toutes les 10 min", then: "Donne un montant aux opportunités à 0 € dès que la surface et les tarifs sont connus", href: "/pipeline", where: "Pipeline" },
 
   // Devis
