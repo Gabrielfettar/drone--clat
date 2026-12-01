@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Calculator, Check, Loader2, Lock, RefreshCw, Ruler, Settings2 } from "lucide-react";
+import { AlertTriangle, Box, Calculator, Check, CircleDashed, Image as ImageIcon, Loader2, Lock, RefreshCw, Ruler, Settings2 } from "lucide-react";
+import { Roof3D } from "@/components/leads/roof-3d";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +73,7 @@ export function RoofEstimatePanel({ leadId, initial, hasAddress, canEditSettings
   const [busy, setBusy] = React.useState<string | null>(null);
   const [pitch, setPitch] = React.useState(initial?.data.pitchOverride?.toString() ?? "");
   const [surface, setSurface] = React.useState(initial?.data.surfaceOverride?.toString() ?? "");
+  const [mode, setMode] = React.useState<"3d" | "photo">("3d");
 
   async function call(method: "POST" | "PATCH", body: object | undefined, what: string) {
     setBusy(what);
@@ -122,9 +124,27 @@ export function RoofEstimatePanel({ leadId, initial, hasAddress, canEditSettings
     void call("PATCH", { included }, "toggle");
   };
 
+  const steps: { label: string; value: string; state: "ok" | "warn" | "todo" }[] = [
+    { label: "Adresse", value: data.point ? "localisée" : "introuvable", state: data.point ? "ok" : "warn" },
+    { label: "Toit", value: summary.parts.length ? `${summary.parts.length} bâtiment${summary.parts.length > 1 ? "s" : ""} (IGN)` : data.surfaceOverride ? "saisi à la main" : "non trouvé", state: summary.parts.length || data.surfaceOverride ? "ok" : "warn" },
+    { label: "Surface", value: summary.roofM2 ? `${summary.roofM2} m²` : "—", state: summary.roofM2 ? "ok" : "todo" },
+    { label: "Coût de revient", value: !cost ? "—" : cost.complete ? eur(cost.total) : `${cost.missing.length} info${cost.missing.length > 1 ? "s" : ""} à renseigner`, state: !cost ? "todo" : cost.complete ? "ok" : "warn" },
+  ];
+
   return (
     <Card>{header}
       <CardContent className="space-y-5">
+        <ol className="grid gap-2 sm:grid-cols-4" aria-label="Étapes du calcul">
+          {steps.map((st, i) => (
+            <li key={st.label} className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 ${st.state === "ok" ? "border-emerald-200 bg-emerald-50/60" : st.state === "warn" ? "border-amber-200 bg-amber-50/60" : "bg-muted/30"}`}>
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${st.state === "ok" ? "bg-emerald-600 text-white" : st.state === "warn" ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}`}>
+                {st.state === "ok" ? <Check className="h-3.5 w-3.5" /> : st.state === "warn" ? "!" : <CircleDashed className="h-3.5 w-3.5" />}
+              </span>
+              <span className="min-w-0"><span className="block text-[11px] text-muted-foreground">{i + 1}. {st.label}</span><span className="block truncate text-sm font-medium">{st.value}</span></span>
+            </li>
+          ))}
+        </ol>
+
         {data.messages.length > 0 && (
           <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             {data.messages.map((m) => <li key={m} className="flex gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{m}</li>)}
@@ -132,7 +152,22 @@ export function RoofEstimatePanel({ leadId, initial, hasAddress, canEditSettings
         )}
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          {data.point && data.buildings.length > 0 ? <AerialView view={view} onToggle={toggle} busy={!!busy} /> : <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">Pas de vue aérienne : bâtiment non trouvé.</div>}
+          {data.point && data.buildings.length > 0 ? (
+            <div className="space-y-2">
+              <div className="inline-flex rounded-lg border bg-muted/40 p-0.5 text-xs" role="tablist" aria-label="Affichage du toit">
+                {([["3d", "Maquette 3D", Box], ["photo", "Vue aérienne", ImageIcon]] as const).map(([k, l, Icon]) => (
+                  <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${mode === k ? "bg-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Icon className="h-3.5 w-3.5" /> {l}
+                  </button>
+                ))}
+              </div>
+              {mode === "3d" && summary.parts.length > 0
+                ? <Roof3D parts={summary.parts.map((p) => ({ id: p.id, ring: p.ring, pitch: p.pitch, roofM2: p.roofM2, heightM: p.heightM }))} origin={data.point} />
+                : <AerialView view={view} onToggle={toggle} busy={!!busy} />}
+              {mode === "3d" && <p className="text-[11px] text-muted-foreground">Pour ajouter un garage ou une annexe : onglet « Vue aérienne », cliquez sur le bâtiment.</p>}
+            </div>
+          ) : <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">Pas de vue aérienne : bâtiment non trouvé.</div>}
 
           <div className="space-y-4">
             <div>

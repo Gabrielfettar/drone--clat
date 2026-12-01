@@ -48,10 +48,10 @@ function convexHull(pts: XY[]): XY[] {
 }
 
 /** Rectangle englobant d'aire minimale : largeur (petit côté) et longueur, en mètres. */
-export function orientedBox(pts: XY[]): { width: number; length: number } {
+export function orientedBox(pts: XY[]): { width: number; length: number; angle: number; cx: number; cy: number } {
   const hull = convexHull(pts);
-  if (hull.length < 3) return { width: 0, length: 0 };
-  let best = { area: Infinity, width: 0, length: 0 };
+  if (hull.length < 3) return { width: 0, length: 0, angle: 0, cx: 0, cy: 0 };
+  let best = { area: Infinity, width: 0, length: 0, angle: 0, cx: 0, cy: 0 };
   for (let i = 0; i < hull.length; i++) {
     const [x1, y1] = hull[i];
     const [x2, y2] = hull[(i + 1) % hull.length];
@@ -64,9 +64,14 @@ export function orientedBox(pts: XY[]): { width: number; length: number } {
       minU = Math.min(minU, u); maxU = Math.max(maxU, u); minV = Math.min(minV, v); maxV = Math.max(maxV, v);
     }
     const a = maxU - minU, b = maxV - minV;
-    if (a * b < best.area) best = { area: a * b, width: Math.min(a, b), length: Math.max(a, b) };
+    if (a * b < best.area) {
+      const mu = (minU + maxU) / 2, mv = (minV + maxV) / 2;
+      // angle = direction du grand côté (le faîtage), en radians depuis l'axe est.
+      const angle = a >= b ? Math.atan2(uy, ux) : Math.atan2(ux, -uy);
+      best = { area: a * b, width: Math.min(a, b), length: Math.max(a, b), angle, cx: mu * ux - mv * uy, cy: mu * uy + mv * ux };
+    }
   }
-  return { width: best.width, length: best.length };
+  return { width: best.width, length: best.length, angle: best.angle, cx: best.cx, cy: best.cy };
 }
 
 export type PitchSource = "ign" | "flat" | "default" | "manual";
