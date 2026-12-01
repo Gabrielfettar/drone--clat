@@ -56,8 +56,8 @@ export async function afterStatusChange(i: Intervention, previous: Intervention[
       if (review) {
         const lead = await prisma.lead.findUnique({ where: { id: i.leadId }, select: { ownerId: true } });
         const owner = lead?.ownerId ?? actorId;
-        await prisma.task.create({ data: { title: `Demander un avis client — ${i.title}`, priority: "MEDIUM", dueAt: new Date(Date.now() + 3 * 86_400_000), leadId: i.leadId, ownerId: owner, creatorId: actorId } });
-        await recordAutomation("intervention.done_review", `Avis client à demander — ${i.title}`, `/interventions/${i.id}`);
+        await prisma.task.create({ data: { title: `Envoyer le rapport et demander un avis — ${i.title}`, priority: "MEDIUM", dueAt: new Date(Date.now() + 3 * 86_400_000), leadId: i.leadId, ownerId: owner, creatorId: actorId } });
+        await recordAutomation("intervention.done_review", `Rapport et avis à envoyer — ${i.title}`, `/interventions/${i.id}`);
       }
       await prisma.lead.update({ where: { id: i.leadId }, data: { status: "WON", ...(review ? { nextFollowUpAt: new Date(Date.now() + 700 * 86_400_000) } : {}) } }).catch(() => {});
     }

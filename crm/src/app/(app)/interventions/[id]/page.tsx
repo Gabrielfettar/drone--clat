@@ -7,6 +7,8 @@ import { can } from "@/lib/permissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InterventionForm } from "@/components/interventions/intervention-form";
 import { INTERVENTION_STATUS_META } from "@/lib/constants";
+import { ReportReviewCard } from "@/components/interventions/report-review-card";
+import { reviewMessage, reviewSettings } from "@/lib/intervention-report";
 import type { Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,9 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
   if (!i) notFound();
   const meta = INTERVENTION_STATUS_META[i.status];
   const where = [i.address, i.postalCode, i.city].filter(Boolean).join(" ");
+  const { googleReviewUrl } = await reviewSettings();
+  const done = ["DONE", "INVOICED", "PAID"].includes(i.status);
+  const missing = [!i.fieldReport?.trim() && "le compte rendu", !i.products?.trim() && "les produits", !i.afterPhotosUrl && "les photos après"].filter(Boolean) as string[];
 
   return (
     <div className="space-y-6">
@@ -49,6 +54,10 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
           </CardContent>
         </Card>
         <div className="space-y-4">
+          <ReportReviewCard id={i.id} done={done} canWrite={can(role, "intervention.write")} canSettings={can(role, "settings.write")}
+            email={i.lead?.email ?? null} phone={i.lead?.phone ?? null} reviewUrl={googleReviewUrl}
+            smsText={googleReviewUrl ? reviewMessage(i.lead, googleReviewUrl) : null}
+            reportSentAt={i.reportSentAt?.toISOString() ?? null} reviewRequestedAt={i.reviewRequestedAt?.toISOString() ?? null} missing={missing} />
           {i.lead && (
             <Card>
               <CardHeader><CardTitle className="text-sm">Client</CardTitle></CardHeader>

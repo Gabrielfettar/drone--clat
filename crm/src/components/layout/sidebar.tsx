@@ -24,6 +24,7 @@ import {
   ClipboardList,
   BookOpenCheck,
   Calculator,
+  Star,
   FileText,
   Zap,
   Target,
@@ -65,6 +66,7 @@ const NAV: NavItem[] = [
   { section: "Admin",      href: "/automations", label: "Automatisations", icon: Zap, permission: "automation.read" },
   { section: "Admin",      href: "/admin/users", label: "Utilisateurs", icon: UserCog,     permission: "user.read" },
   { section: "Admin",      href: "/settings/integrations", label: "Intégrations", icon: Plug, permission: "settings.write" },
+  { section: "Admin",      href: "/settings/avis", label: "Avis Google", icon: Star, permission: "settings.write" },
   { section: "Admin",      href: "/admin/audit", label: "Journal",      icon: ShieldCheck, permission: "audit.read" },
   { section: "Admin",      href: "/settings",    label: "Réglages",     icon: Settings },
 ];
