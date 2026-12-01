@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, ChevronRight, MapPin } from "lucide-react";
+import { BookOpenCheck, CalendarClock, ChevronRight, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { assignedTo } from "@/lib/team";
@@ -56,6 +56,11 @@ export default async function MyInterventionsPage() {
         <h1 className="font-display text-xl font-semibold">Bonjour {session!.user.name?.split(" ")[0] ?? ""}</h1>
         <p className="text-sm text-muted-foreground">{upcoming.length ? `${upcoming.length} chantier${upcoming.length > 1 ? "s" : ""} à venir.` : "Aucun chantier à venir pour l’instant."}</p>
       </div>
+      <Link href="/mes-chantiers/process" className="flex items-center gap-3 rounded-xl bg-navy-900 p-4 text-white">
+        <BookOpenCheck className="h-6 w-6 shrink-0 text-gold-300" />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Le process chantier</span><span className="block text-xs text-navy-200">Veille, Kangoo, tenue, client, dilution Dalep : 5 minutes de lecture</span></span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-navy-200" />
+      </Link>
       {current.length > 0 && <section className="space-y-2"><h2 className="text-xs font-semibold uppercase tracking-wider text-cyan-700">En cours</h2>{current.map((i) => <Row key={i.id} i={i} />)}</section>}
       {[...byDay.entries()].map(([day, list]) => (
         <section key={day} className="space-y-2">

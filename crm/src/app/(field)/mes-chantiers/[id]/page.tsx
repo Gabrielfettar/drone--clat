@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarClock, MapPin, Navigation, Phone, User, Users, Wind, ShieldCheck, FlaskConical, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, CalendarClock, MapPin, MessageSquare, Navigation, Phone, User, Users, Wind, ShieldCheck, FlaskConical, Image as ImageIcon } from "lucide-react";
+import { departureSms } from "@/lib/field-process";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -52,6 +53,11 @@ export default async function MyInterventionPage({ params }: { params: Promise<{
         <p className="text-sm text-muted-foreground">{[i.services.join(", "), i.surfaceM2 ? `${i.surfaceM2} m²` : null, i.lead?.building, i.lead?.material].filter(Boolean).join(" · ")}</p>
       </div>
 
+      <Link href={`/mes-chantiers/process?chantier=${i.id}${i.surfaceM2 ? `&m2=${i.surfaceM2}` : ""}`} className="flex items-center gap-3 rounded-xl bg-navy-900 p-4 text-white">
+        <BookOpenCheck className="h-6 w-6 shrink-0 text-gold-300" />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Process chantier et dosage Dalep</span><span className="block text-xs text-navy-200">{i.surfaceM2 ? `Quantités calculées pour ${i.surfaceM2} m²` : "Check-list de la veille au rangement"}</span></span>
+      </Link>
+
       <section className="space-y-3 rounded-xl border border-black/5 bg-card p-4">
         <p className="flex items-center gap-2 text-sm font-medium"><CalendarClock className="h-4 w-4 text-gold-600" />
           {i.scheduledAt ? `${fmt(i.scheduledAt, { weekday: "long", day: "numeric", month: "long" })}, ${fmt(i.scheduledAt, { hour: "2-digit", minute: "2-digit" })} – ${fmt(new Date(i.scheduledAt.getTime() + i.durationMin * 60_000), { hour: "2-digit", minute: "2-digit" })}` : "Date à fixer"}
@@ -70,6 +76,9 @@ export default async function MyInterventionPage({ params }: { params: Promise<{
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Client</p>
           <p className="flex items-center gap-2 text-sm"><User className="h-4 w-4 text-muted-foreground" /> {i.lead.firstName} {i.lead.lastName}{i.lead.companyName ? ` — ${i.lead.companyName}` : ""}</p>
           {i.lead.phone && <a href={`tel:${i.lead.phone}`} className="flex items-center gap-2 text-sm font-medium text-sky-700"><Phone className="h-4 w-4" /> {i.lead.phone}</a>}
+          {i.lead.phone && ["SCHEDULED", "WEATHER_HOLD", "TO_SCHEDULE"].includes(i.status) && (
+            <a href={`sms:${i.lead.phone.replace(/\s/g, "")}?&body=${encodeURIComponent(departureSms(i.lead.firstName))}`} className="mt-1 flex items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm font-medium text-sky-800"><MessageSquare className="h-4 w-4" /> Prévenir le client que je pars</a>
+          )}
         </section>
       )}
 
