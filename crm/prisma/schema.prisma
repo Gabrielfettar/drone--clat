@@ -927,6 +927,8 @@ model Intervention {
   crew               User[]    @relation("InterventionCrew") // équipiers en plus du responsable
   startedAt          DateTime?
   fieldReport        String?   @db.Text // compte rendu saisi par l'équipe sur place
+  reportSentAt       DateTime? // rapport d'intervention envoyé au client
+  reviewRequestedAt  DateTime? // demande d'avis Google envoyée
   googleEventOwnerId String? // compte Google dont l'agenda porte l'événement
 
   googleEventId String?

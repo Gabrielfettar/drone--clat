@@ -40,7 +40,7 @@ export const AUTOMATION_RULES: readonly AutomationRule[] = [
 
   // Chantiers
   { id: "intervention.calendar", group: "Chantiers", kind: "event", when: "Un chantier est planifié ou déplacé", then: "Événement dans Google Agenda, pilote et équipe invités", href: "/interventions", where: "Chantiers", note: "Coupée : les événements déjà créés restent dans l'agenda." },
-  { id: "intervention.done_review", group: "Chantiers", kind: "event", when: "Un chantier passe à « réalisé »", then: "Tâche « Demander un avis client » à 3 jours et rappel d'entretien dans environ 2 ans", href: "/tasks", where: "Tâches" },
+  { id: "intervention.done_review", group: "Chantiers", kind: "event", when: "Un chantier passe à « réalisé »", then: "Tâche « Envoyer le rapport et demander un avis » à 3 jours (boutons sur la fiche du chantier) et rappel d'entretien dans environ 2 ans", href: "/tasks", where: "Tâches" },
 
   // E-mails
   { id: "sched.inbox", group: "E-mails", kind: "scheduled", step: "inbox", when: "Toutes les 10 min", then: "Relève les boîtes mail connectées et repère les réponses", href: "/inbox", where: "Boîte de réception", locked: "Indispensable : sans elle, une personne qui a répondu pourrait recevoir une relance." },
