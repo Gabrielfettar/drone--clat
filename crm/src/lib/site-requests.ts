@@ -14,8 +14,8 @@ export type RequestFields = {
   callbackBy?: string;
   /** Rendez-vous : type, jour (AAAA-MM-JJ) et créneau souhaités. */
   apptType?: string; apptDate?: string; apptSlot?: string;
-  /** Brochure : la brochure est-elle partie par e-mail ? */
-  brochureSent?: string;
+  /** Brochure : partie par e-mail depuis la boîte du CRM ? (rempli par le CRM au moment de l'envoi) */
+  brochureSent?: string; brochureFrom?: string; brochureError?: string;
 };
 
 export type RequestPlan = {
@@ -50,9 +50,11 @@ export function requestPlan(w: RequestFields, now = new Date()): RequestPlan | n
       const sent = w.brochureSent === "oui";
       return {
         kind, tag: "brochure",
-        intro: `Brochure demandée sur le site${ref}${at}. ${sent ? "Brochure envoyée automatiquement par e-mail." : "Brochure téléchargée sur le site (envoi par e-mail non configuré)."}`,
-        activity: "Brochure demandée",
-        task: { title: (who) => `Appeler après la brochure — ${who}${where}`, priority: "MEDIUM", dueAt: new Date(now.getTime() + 24 * 3600_000), nextStep: "Prochaine étape : appeler sous 24 h, demander l'adresse et des photos du toit, proposer l'étude gratuite." },
+        intro: `Brochure demandée sur le site${ref}${at}. ${sent ? `Brochure envoyée automatiquement par e-mail${w.brochureFrom ? ` depuis ${w.brochureFrom}` : ""}.` : `Brochure PAS envoyée par e-mail${w.brochureError ? ` (${w.brochureError})` : ""} : le visiteur l'a téléchargée sur le site, à renvoyer à la main.`}`,
+        activity: sent ? "Brochure envoyée" : "Brochure demandée (non envoyée)",
+        task: sent
+          ? { title: (who) => `Appeler après la brochure — ${who}${where}`, priority: "MEDIUM", dueAt: new Date(now.getTime() + 24 * 3600_000), nextStep: "Prochaine étape : appeler sous 24 h, demander l'adresse et des photos du toit, proposer l'étude gratuite." }
+          : { title: (who) => `Envoyer la brochure puis appeler — ${who}${where}`, priority: "HIGH", dueAt: new Date(now.getTime() + 2 * 3600_000), nextStep: "Prochaine étape : envoyer la brochure par e-mail (boîte mail du CRM à connecter dans Boîtes mail), puis appeler." },
       };
     }
     case "rappel": {

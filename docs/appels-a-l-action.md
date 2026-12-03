@@ -5,7 +5,7 @@ Quatre actions courtes, accessibles partout (en-tête, héros, barre mobile, pie
 | Action | Champs | Ce qui se passe |
 |---|---|---|
 | **Recevoir la brochure** (action principale) | prénom, nom, téléphone, e-mail | PDF envoyé par e-mail (pièce jointe). Prospect créé dans le CRM, étiquette `brochure`, tâche « Appeler après la brochure » à J+1. |
-| **Rappel en 15 min** | prénom, téléphone | Tâche **URGENTE** dans le CRM, échéance = heure promise au visiteur, étiquette `rappel-15min`. Hors horaires, le site annonce un rappel à l'ouverture suivante. |
+| **Rappel en 15 min** | prénom, téléphone | Tâche **URGENTE** dans le CRM, échéance = heure promise au visiteur, étiquette `rappel-15min`. Promesse valable tout le temps (choix du 03/12/2026). |
 | **Prendre rendez-vous** | type (visite / appel), jour, créneau, coordonnées, code postal | Tâche « Confirmer le rendez-vous » (2 h), étiquette `rdv-site`. |
 | **Message** | prénom, e-mail, téléphone facultatif, message | Tâche « Répondre au message » (4 h), étiquette `message-site`. |
 
@@ -14,9 +14,10 @@ Côté CRM : `crm/src/lib/site-requests.ts` (tâche et libellés par type), bran
 
 ## Réglages
 
-- **Horaires de rappel** : `site.callback` dans `src/config/site.ts` (par défaut lundi – samedi, 8 h – 19 h, délai 15 min). **À confirmer par la direction.**
-- **Envoi des e-mails** (brochure, accusés, notification interne) : `RESEND_API_KEY`, `LEAD_FROM_EMAIL`, `LEAD_TO_EMAIL` sur le service du site. Sans ces variables, la demande arrive quand même dans le CRM et le visiteur télécharge la brochure depuis la confirmation.
-- **Brochure** : `node scripts/build-brochure.mjs` régénère `public/brochure/drone-eclat-brochure.pdf` à partir de la mise en page du script (images dans `brochure/img/`). Aucun prix, aucun avis : uniquement des faits déjà publiés sur le site.
+- **Horaires de rappel** : `site.callback.hours` dans `src/config/site.ts` (`null` = tout le temps, réglage actuel).
+- **Envoi de la brochure** : par la boîte mail connectée au CRM (menu Boîtes mail). Rien à régler sur le site.
+- **Facultatif** : `RESEND_API_KEY`, `LEAD_FROM_EMAIL`, `LEAD_TO_EMAIL` sur le site ajoutent une notification interne, les accusés de réception (rappel, rendez-vous, message) et un envoi de secours de la brochure.
+- **Brochure** : `node scripts/build-brochure.mjs` régénère `public/brochure/drone-eclat-brochure.pdf` (et la copie `crm/public/brochure/`) à partir de la mise en page du script (images dans `brochure/img/`). Aucun prix, aucun avis : uniquement des faits déjà publiés sur le site.
 
 ## Avis clients
 

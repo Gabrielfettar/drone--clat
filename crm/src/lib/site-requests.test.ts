@@ -25,7 +25,11 @@ test("rendez-vous et brochure", () => {
   const r = requestPlan({ kind: "rdv", apptType: "Visite sur place", apptDate: "2026-12-09", apptSlot: "Matin" }, now)!;
   assert.match(r.intro, /Visite sur place le mercredi 9 décembre \(Matin\)/);
   assert.equal(r.tag, "rdv-site");
-  const b = requestPlan({ kind: "brochure", brochureSent: "oui" }, now)!;
-  assert.match(b.intro, /envoyée automatiquement/);
+  const b = requestPlan({ kind: "brochure", brochureSent: "oui", brochureFrom: "contact@drone-eclat.fr" }, now)!;
+  assert.match(b.intro, /envoyée automatiquement par e-mail depuis contact@drone-eclat.fr/);
+  assert.equal(b.task.priority, "MEDIUM");
+  const nb = requestPlan({ kind: "brochure", brochureSent: "non", brochureError: "Aucune boîte mail connectée au CRM" }, now)!;
+  assert.match(nb.task.title("Marie"), /Envoyer la brochure/);
+  assert.equal(nb.task.priority, "HIGH");
   assert.equal(frenchDay("2026-13-45"), null);
 });

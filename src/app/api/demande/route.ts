@@ -11,11 +11,13 @@ import { site } from '@/config/site';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 /**
  * Appels à l'action courts : brochure, rappel sous 15 min, rendez-vous, message.
- * Chaque demande part dans le CRM (même point d'entrée que les devis, avec un champ `kind`)
- * et par e-mail à l'équipe ; le visiteur reçoit la brochure ou un accusé de réception.
+ * Chaque demande part dans le CRM (même point d'entrée que les devis, avec un champ `kind`).
+ * La brochure est envoyée par la boîte mail intégrée au CRM ; Resend (si configuré) ne sert
+ * que de secours, et pour la notification interne et les accusés de réception.
  */
 const MIN_FILL_MS = 2500;
 
@@ -42,7 +44,7 @@ async function brochureBase64() {
   return brochureCache;
 }
 
-/** Brochure au visiteur. Renvoie true si elle est partie par e-mail. */
+/** Secours : brochure envoyée par Resend si le CRM n'a pas pu l'envoyer. */
 async function sendBrochure(r: ContactRequest, id: string) {
   if (r.kind !== 'brochure' || !mailReady()) return false;
   const m = brochureEmail(r, id);
@@ -55,18 +57,19 @@ async function sendBrochure(r: ContactRequest, id: string) {
   }
 }
 
-async function toCrm(r: ContactRequest, id: string, extra: Record<string, string>) {
+/** Renvoie null si le CRM n'est pas configuré, sinon sa réponse (brochureSent : envoyée par la boîte du CRM). */
+async function toCrm(r: ContactRequest, id: string, extra: Record<string, string>): Promise<{ brochureSent?: boolean } | null> {
   const url = process.env.CRM_INBOUND_URL, secret = process.env.CRM_INBOUND_SECRET;
-  if (!url || !secret) return false;
+  if (!url || !secret) return null;
   const { consent: _c, ...fields } = r; void _c;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-inbound-secret': secret },
     body: JSON.stringify({ lead: { ...fields, ...extra, name: [r.firstName, r.lastName].filter(Boolean).join(' '), ref: id, receivedAt: new Date().toISOString(), priority: r.kind === 'rappel' ? 'Haute' : 'Normale', acquisition: sourceLabel(r) } }),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(45000),
   });
   if (!res.ok) throw new Error(`crm ${res.status}`);
-  return true;
+  return (await res.json().catch(() => ({}))) as { brochureSent?: boolean };
 }
 
 async function toTeam(r: ContactRequest, id: string, extra: [string, string | undefined][]) {
@@ -107,18 +110,14 @@ export async function POST(req: Request) {
   const r = parsed.data, id = ref();
   const promise = r.kind === 'rappel' ? callbackPromise() : undefined;
 
-  // La brochure part d'abord : le CRM note ensuite si elle a bien été envoyée.
-  const sent = await sendBrochure(r, id);
-  const extra: Record<string, string> = {
-    ...(r.kind === 'brochure' ? { brochureSent: sent ? 'oui' : 'non' } : {}),
-    ...(promise ? { callbackBy: promise.by.toISOString() } : {}),
-  };
-  const results = await Promise.allSettled([
-    toCrm(r, id, extra),
-    toTeam(r, id, [['Demande', KIND_LABEL[r.kind]], ['Rappel promis avant', promise?.by.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', hour: '2-digit', minute: '2-digit' })], ['Brochure', r.kind === 'brochure' ? (sent ? 'envoyée par e-mail' : 'non envoyée (e-mail non configuré), téléchargée sur le site') : undefined], ['Source', sourceLabel(r)]]),
-  ]);
-  results.forEach((x, k) => { if (x.status === 'rejected') console.error(`[demande] ${id} canal ${k ? 'email' : 'crm'} en échec: ${(x.reason as Error).message}`); });
-  let delivered = results.some((x) => x.status === 'fulfilled' && x.value) || sent;
+  // Le CRM enregistre le prospect et envoie la brochure depuis sa boîte mail intégrée.
+  const extra: Record<string, string> = promise ? { callbackBy: promise.by.toISOString() } : {};
+  let crm: { brochureSent?: boolean } | null = null, crmFailed = false;
+  try { crm = await toCrm(r, id, extra); } catch (e) { crmFailed = true; console.error(`[demande] ${id} canal crm en échec: ${(e as Error).message}`); }
+  const sent = crm?.brochureSent === true || (await sendBrochure(r, id));
+  const team = await toTeam(r, id, [['Demande', KIND_LABEL[r.kind]], ['Rappel promis avant', promise?.by.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', hour: '2-digit', minute: '2-digit' })], ['Brochure', r.kind === 'brochure' ? (sent ? 'envoyée par e-mail' : 'non envoyée, téléchargée sur le site') : undefined], ['Source', sourceLabel(r)]])
+    .catch((e) => { console.error(`[demande] ${id} canal email en échec: ${(e as Error).message}`); return false; });
+  let delivered = (crm !== null && !crmFailed) || team || sent;
 
   if (!delivered && (process.env.NODE_ENV !== 'production' || process.env.LEAD_LOCAL_SINK === '1')) {
     const dir = path.join(process.cwd(), '.leads', id);

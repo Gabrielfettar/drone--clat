@@ -187,7 +187,7 @@ export function ActionForm({ kind, onSwitch, autoFocus }: { kind: RequestKind; o
       <button type="submit" className="act-btn act-btn--block" data-loading={status.s === 'sending'} disabled={status.s === 'sending'} data-track={`cta_${kind}_submit`}>
         <span>{copy.cta}</span>
       </button>
-      {kind === 'rappel' && <p className="act-fine">Gratuit, sans engagement. {site.callback.from} h – {site.callback.to} h, du lundi au samedi.</p>}
+      {kind === 'rappel' && <p className="act-fine">Gratuit, sans engagement.{site.callback.hours ? ` ${site.callback.hours.from} h – ${site.callback.hours.to} h.` : ' 7 jours sur 7.'}</p>}
       {kind === 'message' && site.email.value && <p className="act-fine">Ou directement : <a href={`mailto:${site.email.value}`}>{site.email.value}</a></p>}
     </form>
   );

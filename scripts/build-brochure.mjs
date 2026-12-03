@@ -5,7 +5,7 @@
  * Règles : uniquement des faits vérifiés (pas de prix, pas d'avis, pas de chiffres inventés) ;
  * toute photo qui n'est pas un chantier Drone Éclat est légendée « illustration » avec son auteur.
  */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -199,4 +199,7 @@ if (process.argv.includes('--png')) {
   await page.screenshot({ path: path.join(root, 'brochure/apercu.png'), fullPage: true });
 }
 await browser.close();
-console.log(`Brochure : ${path.relative(root, out)}`);
+// Le CRM envoie la brochure depuis sa boîte mail intégrée : il garde sa propre copie (service séparé).
+await mkdir(path.join(root, 'crm/public/brochure'), { recursive: true });
+await copyFile(out, path.join(root, 'crm/public/brochure/drone-eclat-brochure.pdf'));
+console.log(`Brochure : ${path.relative(root, out)} (+ copie pour le CRM)`);

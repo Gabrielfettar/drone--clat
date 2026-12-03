@@ -60,7 +60,9 @@ function parisClock(d: Date) {
  * `by` est l'heure limite (envoyée au CRM pour dater la tâche), `label` la phrase affichée au visiteur.
  */
 export function callbackPromise(now = new Date()) {
-  const { days, from, to, delayMin } = site.callback;
+  const { delayMin, hours } = site.callback;
+  if (!hours) return { open: true, by: new Date(now.getTime() + delayMin * 60_000), label: `On vous rappelle dans les ${delayMin} minutes.` };
+  const { days, from, to } = hours;
   const c = parisClock(now);
   if (days.includes(c.day) && c.hour >= from && c.hour < to - delayMin / 60) {
     return { open: true, by: new Date(now.getTime() + delayMin * 60_000), label: `On vous rappelle dans les ${delayMin} minutes.` };
