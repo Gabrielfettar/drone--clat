@@ -46,6 +46,11 @@ import { TranscriptView } from "@/components/calls/transcript-view";
 import { parseTranscript } from "@/lib/transcript";
 import { aiConfigured } from "@/lib/ai";
 import { EditPropertyDialog } from "@/components/leads/edit-property-dialog";
+import { LeadEmails, type LeadMail } from "@/components/leads/lead-emails";
+import { ImportMeetingNotesButton, MeetingInsightsView } from "@/components/leads/meeting-notes";
+import { leadMailThread } from "@/lib/mail-history";
+import { formatDelay, mailOriginLabel, mailStats } from "@/lib/mail-history-core";
+import { readMailbox } from "@/lib/mailbox";
 import { CreateInterventionDialog } from "@/components/interventions/create-intervention-dialog";
 import { CreateQuoteButton } from "@/components/quotes/create-quote-button";
 import { RoofEstimatePanel } from "@/components/leads/roof-estimate-panel";
@@ -116,6 +121,22 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   const canCost = canWrite && can(role, "quote.write");
   const roof = canCost ? await roofView(lead.id).catch(() => null) : null;
   const fullName = `${lead.firstName} ${lead.lastName}`;
+  // Historique mail complet (reçus, réponses, propositions, brochure, devis, mails écrits depuis la messagerie)
+  const mailRows = await leadMailThread({ id: lead.id, email: lead.email }, session!.user!.id).catch(() => []);
+  const mailKpi = mailStats(mailRows);
+  const mails: LeadMail[] = mailRows.map((m) => ({
+    id: m.id,
+    direction: m.direction === "OUT" ? "OUT" : "IN",
+    originLabel: mailOriginLabel(m.origin, m.direction),
+    from: m.fromName ? `${m.fromName} <${m.fromEmail}>` : m.fromEmail,
+    to: m.toEmail,
+    subject: m.subject,
+    text: (m.text ?? m.snippet ?? "").slice(0, 20_000),
+    receivedAt: m.receivedAt.toISOString(),
+    automated: m.isAutomated,
+    mailbox: readMailbox(m.account).fromAddress,
+    attachments: m.attachments.map((a) => ({ id: a.id, filename: a.filename })),
+  }));
   // The most recent transcribed call is shown expanded
   const firstTranscriptIndex = lead.calls.findIndex((c: { transcript: string | null }) => Boolean(c.transcript));
   const pappersLink = pappersUrl(
@@ -253,8 +274,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-sm">Rendez-vous</CardTitle>
+              {canWrite && <ImportMeetingNotesButton leadId={lead.id} />}
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {lead.appointments.length === 0 ? (
@@ -299,9 +321,12 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                         <ExternalLink className="h-3 w-3" /> Lien Google Meet
                       </a>
                     )}
+                    {a.insights && (
+                      <MeetingInsightsView insights={a.insights} url={a.notesUrl} sourceLabel={a.notesSource === "WISPR" ? "Compte rendu Wispr Flow" : a.notesSource === "MANUEL" ? "Compte rendu" : "Compte rendu Gemini"} />
+                    )}
                     {(a.meetNotes || a.meetTranscript) && (
                       <details className="mt-1 text-[11px]">
-                        <summary className="cursor-pointer text-gold-600">Compte rendu Gemini</summary>
+                        <summary className="cursor-pointer text-gold-600">{a.insights ? "Notes complètes" : a.notesSource === "WISPR" ? "Compte rendu Wispr Flow" : "Compte rendu Gemini"}</summary>
                         <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap text-foreground/80">{a.meetNotes ?? a.meetTranscript}</p>
                       </details>
                     )}
@@ -356,8 +381,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         <div className="lg:col-span-2 space-y-4">
           {canCost && <RoofEstimatePanel leadId={lead.id} initial={roof} hasAddress={Boolean(lead.streetAddress)} canEditSettings={can(role, "settings.write")} />}
           <Tabs defaultValue="timeline">
-            <TabsList>
+            <TabsList className="h-auto flex-wrap">
               <TabsTrigger value="timeline">Chronologie</TabsTrigger>
+              <TabsTrigger value="emails">E-mails · {mails.length}{mailKpi.awaitingReply ? " ●" : ""}</TabsTrigger>
               <TabsTrigger value="deals">Devis · {lead.quotes.length}</TabsTrigger>
               <TabsTrigger value="interventions">Chantiers · {lead.interventions.length}</TabsTrigger>
               <TabsTrigger value="calls">Appels · {lead.calls.length}</TabsTrigger>
@@ -396,6 +422,28 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                       ))}
                     </ol>
                   )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="emails">
+              <Card>
+                <CardContent className="p-4">
+                  <LeadEmails
+                    leadId={lead.id}
+                    leadEmail={lead.email}
+                    mails={mails}
+                    canSend={can(role, "call.log")}
+                    aiEnabled={aiConfigured()}
+                    stats={{
+                      received: mailKpi.received,
+                      sent: mailKpi.sent,
+                      avgResponse: formatDelay(mailKpi.avgResponseHours),
+                      awaitingReply: mailKpi.awaitingReply,
+                      waiting: mailKpi.waitingHours !== null ? formatDelay(mailKpi.waitingHours) : null,
+                      lastExchange: (mailKpi.lastInAt ?? mailKpi.lastOutAt)?.toISOString() ?? null,
+                    }}
+                  />
                 </CardContent>
               </Card>
             </TabsContent>

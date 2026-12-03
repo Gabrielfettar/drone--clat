@@ -41,6 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       accountId: original.accountId,
       ownerId: session.user.id,
       direction: "OUT",
+      origin: "CRM_REPLY",
       messageId: sent.messageId ?? null,
       inReplyTo: original.messageId,
       fromName: mailbox.fromName,
