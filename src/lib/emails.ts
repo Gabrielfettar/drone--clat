@@ -1,6 +1,7 @@
 import { site } from '@/config/site';
 import { clientType, priority, type Lead } from '@/lib/lead';
 import { sourceLabel } from '@/lib/attribution';
+import type { ContactRequest } from '@/lib/requests';
 
 /** Modèles d'e-mails du site : gabarit commun (tableaux, styles en ligne, sans image distante) lisible partout. */
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -61,4 +62,53 @@ ${h2('Et maintenant ?')}
 <p style="margin:20px 0 0">Une photo à ajouter ou une précision à donner ? Répondez simplement à cet e-mail en rappelant votre référence.</p>
 <p style="margin:20px 0 0;font-size:13px;color:${MUTED}">Vous recevez ce message parce qu’une demande d’étude a été envoyée depuis notre site avec cette adresse. Si ce n’est pas vous, répondez-nous et nous supprimerons la demande. Vos données ne servent qu’à traiter cette demande : <a href="${esc(new URL('/confidentialite/', site.url).toString())}" style="color:${BLUE}">politique de confidentialité</a>.</p>`);
   return { subject: `Votre demande ${id} est bien reçue · ${site.name}`, html };
+}
+
+/* ---------- Appels à l'action courts (brochure, rappel, rendez-vous, message) ---------- */
+
+type Req = ContactRequest;
+const fullName = (r: Req) => [r.firstName, r.lastName].filter(Boolean).join(' ');
+const btn = (href: string, label: string) => `<a href="${esc(href)}" style="display:inline-block;background:${BLUE};color:#ffffff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:8px">${esc(label)}</a>`;
+
+/** Envoi de la brochure au visiteur (le PDF est joint, le lien sert de secours). */
+export function brochureEmail(r: Req, id: string) {
+  const link = new URL(site.brochure.path, site.url).toString();
+  const html = layout('Votre brochure Drone Éclat, en pièce jointe.', `${h(`Votre brochure, ${r.firstName}.`)}
+<p style="margin:0 0 16px">Merci de votre intérêt. Vous trouverez la brochure Drone Éclat en pièce jointe : la méthode, ce que nous nettoyons, le déroulé d’un chantier et la zone d’intervention.</p>
+<p style="margin:0 0 24px">${btn(link, 'Ouvrir la brochure')}</p>
+${h2('Et pour votre toit ?')}
+<p style="margin:0 0 16px">Envoyez-nous trois photos de votre toiture en répondant à cet e-mail : nous vous faisons une étude gratuite, sans déplacement et sans engagement.</p>
+<p style="margin:0 0 0">${btn(new URL('/contact/', site.url).toString(), 'Demander mon étude gratuite')}</p>
+<p style="margin:24px 0 0;font-size:13px;color:${MUTED}">Référence ${esc(id)}. Vous recevez ce message parce que la brochure a été demandée sur notre site avec cette adresse. Vos coordonnées servent uniquement à vous recontacter au sujet de votre projet : <a href="${esc(new URL('/confidentialite/', site.url).toString())}" style="color:${BLUE}">politique de confidentialité</a>.</p>`);
+  return { subject: `Votre brochure ${site.name}`, html };
+}
+
+/** Accusé de réception d'un rappel, d'un rendez-vous ou d'un message. */
+export function requestAckEmail(r: Req, id: string, promise?: string) {
+  const day = r.kind === 'rdv' ? new Date(`${r.apptDate}T12:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const lines: Record<string, string> = {
+    rappel: promise ?? 'Nous vous rappelons très vite.',
+    rdv: `Vous avez demandé : ${r.kind === 'rdv' ? `${r.apptType.toLowerCase()} le ${day}, ${r.apptSlot.toLowerCase()}` : ''}. Nous vous appelons pour confirmer le créneau.`,
+    message: 'Nous avons bien reçu votre message et vous répondons sous 24 h ouvrées.',
+  };
+  const html = layout(lines[r.kind] ?? '', `${h(`C’est noté, ${r.firstName}.`)}
+<p style="margin:0 0 16px">${esc(lines[r.kind] ?? '')}</p>
+${r.kind === 'message' ? `${h2('Votre message')}<p style="margin:0 0 16px;white-space:pre-wrap;color:${MUTED}">${esc(r.message)}</p>` : ''}
+<p style="margin:0">Une précision ? Répondez simplement à cet e-mail.</p>
+<p style="margin:24px 0 0;font-size:13px;color:${MUTED}">Référence ${esc(id)} · <a href="${esc(new URL('/confidentialite/', site.url).toString())}" style="color:${BLUE}">politique de confidentialité</a>.</p>`);
+  return { subject: `${r.kind === 'rdv' ? 'Votre demande de rendez-vous' : r.kind === 'message' ? 'Votre message' : 'Votre demande de rappel'} · ${site.name}`, html };
+}
+
+/** Notification interne d'une demande courte. */
+export function requestNotificationEmail(r: Req, id: string, extra: [string, string | undefined][] = []) {
+  const kind = { brochure: 'Brochure demandée', rappel: '⚡ RAPPEL SOUS 15 MIN', rdv: 'Rendez-vous demandé', message: 'Message reçu' }[r.kind];
+  const rows: [string, string | undefined][] = [
+    ['Nom', fullName(r)], ['Téléphone', 'phone' in r ? r.phone || undefined : undefined], ['E-mail', 'email' in r ? r.email : undefined],
+    ['Code postal', 'postalCode' in r ? r.postalCode || undefined : undefined], ['Commune', 'city' in r ? r.city || undefined : undefined],
+    ...(r.kind === 'rdv' ? [['Rendez-vous', `${r.apptType}, ${r.apptDate}, ${r.apptSlot}`] as [string, string]] : []),
+    ...(r.kind === 'message' ? [['Message', r.message] as [string, string]] : []),
+    ...extra,
+  ];
+  const html = layout(`${kind} · ${fullName(r)}`, `${h(`${kind} · ${id}`)}${table(rows)}`);
+  return { subject: `[${kind}] ${fullName(r)}${'phone' in r && r.phone ? ` · ${r.phone}` : ''}`, html };
 }

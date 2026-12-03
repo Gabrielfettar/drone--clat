@@ -31,6 +31,13 @@ export const site = {
   extendedRadiusKm: { value: 250, pending: true } as Pending<number>,
   /** Assujettissement à la TVA : conditionne l'affichage du taux de 10 %. À confirmer avec l'expert-comptable. */
   vatRegistered: { value: true, pending: true } as Pending<boolean>,
+  /**
+   * Plages où l'on promet un rappel sous 15 minutes (heure de Paris). 1 = lundi … 6 = samedi.
+   * En dehors, le site annonce un rappel dès l'ouverture suivante. Valeurs par défaut à confirmer par la direction.
+   */
+  callback: { days: [1, 2, 3, 4, 5, 6], from: 8, to: 19, delayMin: 15 },
+  /** Brochure envoyée par e-mail (générée par scripts/build-brochure.mjs). */
+  brochure: { path: '/brochure/drone-eclat-brochure.pdf', file: 'drone-eclat-brochure.pdf' },
   social: [] as { label: string; url: string }[],
   siret: { value: '', pending: true } as Pending<string>,
   insurer: { value: '', pending: true } as Pending<string>,

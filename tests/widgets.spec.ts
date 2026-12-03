@@ -100,31 +100,32 @@ test('galerie : filtre et visionneuse', async ({ page }) => {
 
 test('estimateur : 4 étapes, validation, photo, récapitulatif, envoi réel, accusé de réception et origine', async ({ page }) => {
   await page.goto('/contact/?service=demoussage-toiture-drone&utm_source=test&utm_medium=cpc&utm_campaign=toiture-oise&gclid=abc');
+  const est = page.locator('#formulaire'); // la page contact porte aussi le formulaire de message
   const next = page.getByRole('button', { name: /Continuer/ });
   await next.click();
   await expect(page.getByText('Choisissez un type de bâtiment.')).toBeVisible();
   await page.getByRole('radio', { name: 'Maison individuelle' }).check();
   await expect(page.getByRole('radio', { name: 'Démoussage / traitement de toiture' })).toBeChecked(); // prérempli depuis l'URL
-  await page.getByLabel('Adresse du bâtiment').fill('12 rue Solférino');
-  await page.getByLabel('Code postal').fill('60200');
-  await page.getByLabel('Commune').fill('Compiègne');
+  await est.getByLabel('Adresse du bâtiment').fill('12 rue Solférino');
+  await est.getByLabel('Code postal').fill('60200');
+  await est.getByLabel('Commune').fill('Compiègne');
   await next.click();
   const png = path.join(__dirname, 'fixture.png');
   if (!fs.existsSync(png)) fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
   await page.locator('input[type=file]').setInputFiles(png);
   await expect(page.getByRole('img', { name: /Photo 1/ })).toBeVisible();
   await page.getByText(/Préciser la surface/).click();
-  await page.getByLabel('Surface approximative (m²)').fill('140');
-  await page.getByLabel('Matériau').selectOption('Fibrociment');
+  await est.getByLabel('Surface approximative (m²)').fill('140');
+  await est.getByLabel('Matériau').selectOption('Fibrociment');
   await next.click();
-  await page.getByLabel('Nom').fill('Test Automatisé');
-  await page.getByLabel('Téléphone').fill('0612');
-  await page.getByLabel('E-mail').fill('pas-un-mail');
+  await est.getByLabel('Nom').fill('Test Automatisé');
+  await est.getByLabel('Téléphone').fill('0612');
+  await est.getByLabel('E-mail').fill('pas-un-mail');
   await next.click();
   await expect(page.getByText(/Numéro français/)).toBeVisible();
   await expect(page.getByText('Adresse e-mail invalide.')).toBeVisible();
-  await page.getByLabel('Téléphone').fill('06 12 34 56 78');
-  await page.getByLabel('E-mail').fill('test@example.com');
+  await est.getByLabel('Téléphone').fill('06 12 34 56 78');
+  await est.getByLabel('E-mail').fill('test@example.com');
   await next.click();
   // Récapitulatif : tout est relu avant l'envoi, chaque ligne ramène à son étape.
   await expect(page.getByRole('heading', { name: 'Vérifiez et envoyez' })).toBeVisible();
@@ -138,7 +139,7 @@ test('estimateur : 4 étapes, validation, photo, récapitulatif, envoi réel, ac
   const send = page.getByRole('button', { name: 'Recevoir mon étude gratuite' });
   await send.click();
   await expect(page.getByText('Votre accord est nécessaire pour traiter la demande.')).toBeVisible();
-  await page.getByRole('checkbox').check();
+  await est.getByRole('checkbox').check();
   await send.click();
   await expect(page.getByRole('heading', { name: 'Demande bien reçue.' })).toBeVisible();
   const ref = (await page.locator('.est--done strong.mono').textContent())!;

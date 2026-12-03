@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ActionLink } from '@/components/actions/ActionLink';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -83,8 +84,8 @@ export default async function ServicePage({ params }: { params: Promise<Params> 
         aside={aside}
       >
         <div className="cta-row">
-          <Link className="btn" href={contactHref} data-track="svc_hero_devis">Demander une étude gratuite <span className="btn-arrow" aria-hidden="true">→</span></Link>
-          <Link className="btn btn--ghost" href="#deroulement">Voir le déroulement</Link>
+          <ActionLink kind="brochure" className="act-btn" track="svc_hero_brochure"><span>Recevoir la brochure</span></ActionLink>
+          <ActionLink kind="rappel" className="act-btn act-btn--ghost" track="svc_hero_rappel"><span className="live-dot" aria-hidden="true" /><span>Rappel en 15 min</span></ActionLink>
         </div>
       </PageHero>
 
