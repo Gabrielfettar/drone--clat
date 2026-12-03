@@ -11,6 +11,8 @@ import { SERVICES } from "@/lib/business";
 import { isAutomationOn, recordAutomation } from "@/lib/automations";
 import { websiteSource, type MetaLeadFields } from "@/lib/meta-leads";
 import type { ClientType } from "@prisma/client";
+import { requestPlan, requestKind, type RequestFields } from "@/lib/site-requests";
+import { sendBrochureEmail } from "@/lib/brochure-email";
 
 /**
  * Demandes entrantes — chaque canal devient un prospect + une tâche HAUTE + une
@@ -204,6 +206,8 @@ export type InboundLeadInput = {
   tag: string; detail: string; ownerId: string | null;
   /** Publicité d'origine, si connue. */
   ad?: { campaign?: string; set?: string; name?: string; platform?: string };
+  /** Demande courte du site (brochure, rappel, rendez-vous, message) : tâche et titre propres. */
+  request?: { task: { title: string; priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT"; dueAt: Date; nextStep: string }; activity: string };
 };
 
 /** Crée le prospect, la tâche et l'entrée de chronologie pour une demande entrante. */
@@ -272,7 +276,15 @@ export async function createInboundLead(data: InboundLeadInput) {
     ? "Prochaine étape : regarder les photos, appeler le client sous 24 h et proposer un devis ou une visite."
     : "Prochaine étape : appeler le client sous 24 h, demander des photos (ou caler une visite) et chiffrer le devis.";
 
-  if (await isAutomationOn("lead.inbound_task")) {
+  if (data.request) {
+    // Appel à l'action du site : la tâche porte la promesse faite au visiteur (rappel sous 15 min…), toujours créée.
+    await prisma.task.create({
+      data: {
+        title: data.request.task.title, description: `${data.detail}${hints.length ? `\n\n${hints.join("\n")}` : ""}\n\n${data.request.task.nextStep}\nFiche : /leads/${lead.id}`,
+        priority: data.request.task.priority, dueAt: data.request.task.dueAt, leadId: lead.id, ownerId: data.ownerId,
+      },
+    });
+  } else if (await isAutomationOn("lead.inbound_task")) {
     await prisma.task.create({
       data: {
         title: `Rappeler et chiffrer — ${who}${data.city ? ` (${data.city})` : ""}`,
@@ -288,7 +300,7 @@ export async function createInboundLead(data: InboundLeadInput) {
   await prisma.activity.create({
     data: {
       type: "SYSTEM",
-      title: `Nouvelle demande — ${who} (${channel})`,
+      title: data.request ? `${data.request.activity} — ${who} (${channel})` : `Nouvelle demande — ${who} (${channel})`,
       description: [data.detail.slice(0, 400), ...hints].join("\n").slice(0, 600),
       leadId: lead.id,
       metadata: { inbound: true, channel: data.source.toLowerCase(), quoteRef: data.quoteRef ?? null },
@@ -320,7 +332,8 @@ export async function revalueOpenDeals(limit = 15) {
 }
 
 /** Une demande telle qu'envoyée par le site (même format que pour le Google Sheet). */
-export type WebsiteLead = {
+export type WebsiteLead = RequestFields & {
+  firstName?: string; lastName?: string;
   ref?: string; receivedAt?: string; priority?: "Haute" | "Normale"; name?: string; phone?: string; email?: string;
   postalCode?: string; city?: string; address?: string; clientType?: string; building?: string; service?: string;
   surface?: number | string; material?: string; height?: string; condition?: string; access?: string; message?: string;
@@ -354,10 +367,19 @@ export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" 
   const phone = normalizePhone(w.phone);
   if (w.ref && (await prisma.lead.findUnique({ where: { quoteRef: w.ref }, select: { id: true } }))) return { duplicate: true as const };
   const existing = await prisma.lead.findFirst({ where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] }, select: { id: true, ownerId: true } });
+  // Brochure : envoyée tout de suite depuis la boîte mail du CRM, avant l'enrichissement (le visiteur attend la réponse).
+  let brochure: { sent: boolean } | undefined;
+  if (!metaForm && requestKind(w.kind) === "brochure" && email) {
+    const r = await sendBrochureEmail(email, w.firstName || undefined, existing?.ownerId ?? (await defaultAssignee())?.id ?? null).catch((e) => ({ sent: false, error: (e as Error).message }));
+    brochure = { sent: r.sent };
+    Object.assign(w, { brochureSent: r.sent ? "oui" : "non", brochureFrom: "from" in r ? r.from : undefined, brochureError: "error" in r ? r.error : undefined });
+    if (!r.sent) console.error("[lead-ingest] brochure non envoyée:", "error" in r ? r.error : "");
+  }
   const notes = Array.isArray(w.notes) ? w.notes.join("\n") : (w.notes ?? "");
   const surface = Number(String(w.surface ?? "").replace(/[^\d]/g, "")) || null;
+  const plan = metaForm ? null : requestPlan(w);
   const detail = [
-    opts.intro ?? `Demande de devis reçue via le site${w.ref ? ` (réf. ${w.ref})` : ""}${w.receivedAt ? `, le ${new Date(w.receivedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.`,
+    opts.intro ?? plan?.intro ?? `Demande de devis reçue via le site${w.ref ? ` (réf. ${w.ref})` : ""}${w.receivedAt ? `, le ${new Date(w.receivedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.`,
     [w.service, w.building].filter(Boolean).join(" · "),
     [surface && `${surface} m²`, w.material, w.height, w.condition, w.access].filter(Boolean).join(" · "),
     [w.address, w.postalCode, w.city].filter(Boolean).join(" "),
@@ -371,13 +393,18 @@ export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" 
   if (existing) {
     // Client déjà connu : nouvelle demande = nouvelle tâche + opportunité, sans doublon de fiche.
     await prisma.lead.update({ where: { id: existing.id }, data: { quoteRef: w.ref || undefined, photosUrl: w.photosUrl || undefined, ...(w.service ? { services: { push: w.service } } : {}) } }).catch(() => {});
-    await prisma.task.create({ data: { title: `Nouvelle demande de devis (client connu)${w.city ? ` — ${w.city}` : ""}`, description: detail, priority: "HIGH", dueAt: new Date(), leadId: existing.id, ownerId: existing.ownerId } });
-    await prisma.activity.create({ data: { type: "SYSTEM", title: metaForm ? "Nouvelle demande via un formulaire Meta (client connu)" : "Nouvelle demande via le site (client connu)", description: detail.slice(0, 600), leadId: existing.id } });
+    const knownWho = [w.firstName, w.lastName].filter(Boolean).join(" ") || w.name || email || phone || "client connu";
+    await prisma.task.create({ data: plan
+      ? { title: plan.task.title(`${knownWho} (client connu)`), description: `${detail}\n\n${plan.task.nextStep}`, priority: plan.task.priority, dueAt: plan.task.dueAt, leadId: existing.id, ownerId: existing.ownerId }
+      : { title: `Nouvelle demande de devis (client connu)${w.city ? ` — ${w.city}` : ""}`, description: detail, priority: "HIGH", dueAt: new Date(), leadId: existing.id, ownerId: existing.ownerId } });
+    await prisma.activity.create({ data: { type: "SYSTEM", title: metaForm ? "Nouvelle demande via un formulaire Meta (client connu)" : plan ? `${plan.activity} via le site (client connu)` : "Nouvelle demande via le site (client connu)", description: detail.slice(0, 600), leadId: existing.id, ...(plan ? { metadata: { inbound: true, channel: "website", kind: plan.kind } } : {}) } });
     await advanceDealForLead(existing.id, "DISCOVERY", existing.ownerId);
-    return { leadId: existing.id, created: false as const };
+    return { leadId: existing.id, created: false as const, brochureSent: brochure?.sent };
   }
 
-  const { first, last, ambiguous } = splitName(w.name ?? "", email);
+  const split = splitName(w.name ?? "", email);
+  // Les appels à l'action du site envoient prénom et nom séparés : ils font foi.
+  const { first, last, ambiguous } = w.firstName ? { first: w.firstName, last: w.lastName || "—", ambiguous: false } : split;
   const assignee = await defaultAssignee();
   const leadId = await createInboundLead({
     firstName: first, lastName: last, email, phone, ambiguousName: ambiguous && Boolean(w.message),
@@ -386,9 +413,10 @@ export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" 
     condition: w.condition || null, access: w.access || null, photosUrl: w.photosUrl || null,
     address: w.address || null, postalCode: w.postalCode || null, city: w.city || null, priority: w.priority ?? null,
     ad: { campaign: w.utmCampaign, set: w.adSet, name: w.utmContent, platform: w.adPlatform ?? (source === "WEBSITE" ? undefined : "Site web") },
-    source, tag: metaForm ? "formulaire-meta" : source === "META_ADS" ? "pub-meta" : "devis-site", detail, ownerId: assignee?.id ?? null,
+    source, tag: metaForm ? "formulaire-meta" : plan ? plan.tag : source === "META_ADS" ? "pub-meta" : "devis-site", detail, ownerId: assignee?.id ?? null,
+    request: plan ? { task: { ...plan.task, title: plan.task.title([first, last === "—" ? "" : last].filter(Boolean).join(" ") || email || "Contact") }, activity: plan.activity } : undefined,
   });
-  return { leadId, created: true as const };
+  return { leadId, created: true as const, brochureSent: brochure?.sent };
 }
 
 /** Prospect d'un formulaire instantané Meta (Facebook / Instagram) → même parcours qu'une demande du site. */

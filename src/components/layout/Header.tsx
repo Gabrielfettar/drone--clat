@@ -106,9 +106,7 @@ export function Header() {
           </ul>
         </nav>
 
-        <Link href="/contact/" className="btn btn--sm header-cta" data-track="cta_header">
-          Étude gratuite <span className="btn-arrow" aria-hidden="true">→</span>
-        </Link>
+        <a href="/contact/#brochure" data-action="brochure" className="act-btn header-cta" data-track="cta_header_brochure"><span>Recevoir la brochure</span></a>
 
         <button ref={toggle} type="button" className="burger" aria-expanded={open} aria-controls="mobile-menu"
           aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'} onClick={() => setOpen((v) => !v)}>
@@ -130,7 +128,10 @@ export function Header() {
               <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
             ))}
           </ul>
-          <Link href="/contact/" className="btn btn--block" data-track="cta_mobile_menu">Demander une étude gratuite</Link>
+          <div className="mobile-ctas">
+            <a href="/contact/#brochure" data-action="brochure" className="act-btn act-btn--block" data-track="cta_menu_brochure" onClick={() => setOpen(false)}><span>Recevoir la brochure</span></a>
+            <a href="/contact/#rappel" data-action="rappel" className="act-btn act-btn--ghost act-btn--block" data-track="cta_menu_rappel" onClick={() => setOpen(false)}><span>Rappel en 15 min</span></a>
+          </div>
         </nav>
       </div>
     </header>

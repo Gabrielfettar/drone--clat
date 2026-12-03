@@ -10,6 +10,8 @@ import { HeroVisual } from '@/components/hero/HeroVisual';
 import { RecTimer, FlightPath } from '@/components/hero/CineWidgets';
 import { ZoneChecker } from '@/components/widgets/ZoneChecker';
 import { Estimator } from '@/components/widgets/Estimator';
+import { ActionLink } from '@/components/actions/ActionLink';
+import { ActionHub } from '@/components/actions/ActionHub';
 
 export const metadata: Metadata = {
   title: { absolute: 'Drone Éclat · Démoussage et nettoyage de toiture par drone' },
@@ -55,8 +57,8 @@ export default function Home() {
           <h1 id="hero-title" className="cine-h1">Votre toiture nettoyée par drone, sans échafaudage.</h1>
           <p className="cine-lede">Démoussage et traitement de toiture autour de Compiègne. Le drone fait le travail depuis les airs&nbsp;: personne ne marche sur vos tuiles.</p>
           <div className="cine-ctas">
-            <Link href="#etude" className="cine-btn" data-track="cta_hero">Demander mon étude gratuite</Link>
-            <Link href="#methode" className="cine-btn cine-btn--ghost">Voir comment ça se passe</Link>
+            <ActionLink kind="brochure" className="act-btn" track="cta_hero_brochure"><span>Recevoir la brochure</span></ActionLink>
+            <ActionLink kind="rappel" className="act-btn act-btn--ghost" track="cta_hero_rappel"><span className="live-dot" aria-hidden="true" /><span>Rappel en 15 min</span></ActionLink>
           </div>
         </div>
         <dl className="container cine-telemetry">
@@ -75,6 +77,9 @@ export default function Home() {
           ))}
         </ul>
       </section>
+
+      {/* 2 bis. Les quatre façons de passer à l'action */}
+      <ActionHub id="agir" />
 
       {/* 3. Le problème */}
       <section className="cine-sec" aria-labelledby="pb-title">
@@ -100,7 +105,8 @@ export default function Home() {
           <h2 id="method-title" className="cine-h2 cine-h2--wide">Une intervention, du premier message au rapport final.</h2>
           <FlightPath steps={roof.steps} />
           <div className="cine-ctas cine-ctas--left">
-            <Link href="#etude" className="cine-btn" data-track="cta_method">Envoyer mes photos</Link>
+            <ActionLink kind="rdv" className="act-btn" track="cta_method_rdv"><span>Prendre rendez-vous</span></ActionLink>
+            <Link href="#etude" className="cine-btn cine-btn--ghost" data-track="cta_method">Envoyer mes photos</Link>
           </div>
         </div>
       </section>
@@ -112,6 +118,11 @@ export default function Home() {
             <h2 id="cmp-title" className="cine-h2">Pourquoi un drone plutôt qu’un échafaudage&nbsp;?</h2>
             <p>Le nettoyage est le même&nbsp;: c’est l’accès au toit qui change. Le prix exact dépend de votre toiture, nous le chiffrons sur photos.</p>
           </div>
+          <ul className="cine-cmp-cards" aria-label="Le drone face à l’échafaudage et à la nacelle">
+            {compare.map((c) => (
+              <li key={c.row}><span>{c.row}</span><strong>{c.drone}</strong><small>Échafaudage&nbsp;: {c.scaffold.toLowerCase()}</small></li>
+            ))}
+          </ul>
           <div className="cine-table-wrap" role="region" aria-label="Comparaison des moyens d’accès" tabIndex={0}>
             <table className="cine-table">
               <thead>
@@ -202,8 +213,10 @@ export default function Home() {
         <div className="container cine-final-grid">
           <div className="cine-final-body">
             <h2 id="final-title" className="cine-h2 cine-h2--xl">Envoyez trois photos de votre toit. On vous répond sous 48&nbsp;heures.</h2>
+            <p className="cine-final-alt">Pas de photo sous la main&nbsp;? <ActionLink kind="rappel" track="cta_final_rappel">On vous rappelle en 15 min</ActionLink> ou <ActionLink kind="brochure" track="cta_final_brochure">recevez la brochure</ActionLink>.</p>
             <p className="cine-fine">Gratuit et sans engagement. <Link href="/aides-tva/">TVA à 10&nbsp;% possible sur l’entretien d’un logement de plus de deux ans.</Link></p>
           </div>
+          <a href="/contact/#etude" className="act-btn act-btn--block cine-final-mobile" data-track="cta_final_photos"><span>Envoyer mes photos</span></a>
           <div className="cine-final-form">
             <Estimator />
           </div>

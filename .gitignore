@@ -8,3 +8,7 @@ test-results
 playwright-report
 *.tsbuildinfo
 next-env.d.ts
+
+# Brochure : fichiers intermédiaires (scripts/build-brochure.mjs)
+brochure/brochure.html
+brochure/apercu.png

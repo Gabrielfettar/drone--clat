@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ActionLink } from '@/components/actions/ActionLink';
 import type { Metadata } from 'next';
 import '../pages-b.css';
 import { PageHero } from '@/components/ui/PageHero';
@@ -51,7 +52,8 @@ export default function AboutPage() {
         lede="Drone Éclat est née en 2026 dans l’Oise d’une idée simple : entretenir toitures, façades et bardages sans mettre personne en hauteur, et le faire de façon vérifiable."
       >
         <div className="cta-row">
-          <Link href="/contact/" className="btn" data-track="cta_about_hero">Demander une étude gratuite <span className="btn-arrow" aria-hidden="true">→</span></Link>
+          <ActionLink kind="brochure" className="act-btn" track="about_hero_brochure"><span>Recevoir la brochure</span></ActionLink>
+          <ActionLink kind="rappel" className="act-btn act-btn--ghost" track="about_hero_rappel"><span className="live-dot" aria-hidden="true" /><span>Rappel en 15 min</span></ActionLink>
           <Link href="/technologie/" className="btn btn--ghost">Notre méthode</Link>
         </div>
       </PageHero>

@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { site, isKnown } from '@/config/site';
@@ -25,12 +24,12 @@ export function QuickContact() {
   return (
     <div className="quick" data-show={show || open} data-open={open}>
       <div id="quick-panel" className="quick-panel" hidden={!open}>
-        <p className="mono">Une question sur votre chantier ?</p>
-        <Link href="/contact/" className="btn btn--block btn--sm" data-track="quick_devis">Demander une étude gratuite</Link>
-        {phone
-          ? <a href={`tel:${phone.replace(/\s/g, '')}`} className="btn btn--ghost btn--block btn--sm" data-track="phone_click">Appeler le {phone}</a>
-          : <p className="quick-note">Ligne téléphonique bientôt disponible.</p>}
-        <Link href="/contact/#formulaire" className="link-arrow">Accéder au formulaire <span aria-hidden="true">→</span></Link>
+        <p className="mono">Comment voulez-vous avancer&nbsp;?</p>
+        <a href="/contact/#brochure" data-action="brochure" className="act-btn act-btn--block" data-track="quick_brochure"><span>Recevoir la brochure</span></a>
+        <a href="/contact/#rappel" data-action="rappel" className="act-btn act-btn--ghost act-btn--block" data-track="quick_rappel"><span>Rappel en 15 min</span></a>
+        <a href="/contact/#rdv" data-action="rdv" className="act-btn act-btn--ghost act-btn--block" data-track="quick_rdv"><span>Prendre rendez-vous</span></a>
+        {phone && <a href={`tel:${phone.replace(/\s/g, '')}`} className="link-arrow" data-track="phone_click">Appeler le {phone}</a>}
+        <a href={`mailto:${site.email.value}`} className="link-arrow">{site.email.value} <span aria-hidden="true">→</span></a>
       </div>
       <button type="button" className="quick-toggle" aria-expanded={open} aria-controls="quick-panel" onClick={() => setOpen((v) => !v)}>
         <span className="sr-only">{open ? 'Fermer le contact rapide' : 'Contact rapide'}</span>

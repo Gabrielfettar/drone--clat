@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ActionLink } from '@/components/actions/ActionLink';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PageHero } from '@/components/ui/PageHero';
@@ -52,7 +53,8 @@ export default function TechnologiePage() {
         }
       >
         <div className="cta-row">
-          <Link className="btn" href={CONTACT} data-track="tech_hero_devis">Demander une étude gratuite <span className="btn-arrow" aria-hidden="true">→</span></Link>
+          <ActionLink kind="brochure" className="act-btn" track="tech_hero_brochure"><span>Recevoir la brochure</span></ActionLink>
+          <ActionLink kind="rappel" className="act-btn act-btn--ghost" track="tech_hero_rappel"><span className="live-dot" aria-hidden="true" /><span>Rappel en 15 min</span></ActionLink>
           <Link className="btn btn--ghost" href="#limites">Capacités et limites</Link>
         </div>
       </PageHero>

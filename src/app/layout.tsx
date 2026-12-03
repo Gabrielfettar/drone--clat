@@ -6,11 +6,14 @@ import './v3.css';
 import './v4.css';
 import './night.css';
 import './cine.css';
+import './actions.css';
+import './mobile.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { QuickContact } from '@/components/layout/QuickContact';
 import { RevealInit } from '@/components/layout/RevealInit';
 import { StickyCta } from '@/components/layout/StickyCta';
+import { ActionDialog } from '@/components/actions/ActionDialog';
 import { Analytics } from '@/components/layout/Analytics';
 import { AttributionInit } from '@/components/layout/AttributionInit';
 import { MetaPixel } from '@/components/layout/MetaPixel';
@@ -58,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Footer />
         <QuickContact />
         <StickyCta />
+        <ActionDialog />
         <RevealInit />
         <AttributionInit />
         <Analytics />

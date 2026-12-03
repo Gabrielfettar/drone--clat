@@ -1,0 +1,137 @@
+/* =========================================================================
+   Placement des appels à l'action + refonte mobile (décembre 2026).
+   Chargé en dernier : corrige et allège l'affichage téléphone sans toucher au bureau.
+   ========================================================================= */
+
+/* ---------- Appels à l'action dans les gabarits existants ---------- */
+.header-cta.act-btn { min-height: 42px; padding: 0 18px; font-size: 0.9rem; border-radius: 8px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 0 rgb(61 220 132 / 0.6); }
+@media (prefers-reduced-motion: no-preference) { .live-dot { animation: liveDot 2s ease-out infinite; } }
+@keyframes liveDot { 0% { box-shadow: 0 0 0 0 rgb(61 220 132 / 0.6); } 70%, 100% { box-shadow: 0 0 0 10px rgb(61 220 132 / 0); } }
+.cta-band .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.cta-band-more { margin: 16px 0 0; font-size: 0.9rem; color: var(--a-muted); }
+.cta-band-more a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.footer-ctas { display: flex; flex-wrap: wrap; gap: 8px; }
+.footer-ctas .act-btn { min-height: 46px; font-size: 0.92rem; padding: 0 18px; }
+.mobile-ctas { display: grid; gap: 10px; margin-top: 24px; }
+.quick-panel .act-btn { min-height: 44px; font-size: 0.92rem; }
+.quick-panel { background: var(--a-panel); border-color: var(--a-line); color: var(--a-text); }
+.cine-final-alt { margin: 18px 0 0; color: var(--a-text); font-size: 1.05rem; }
+.cine-final-alt a { color: var(--a-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.cine-ctas .act-btn { min-height: 56px; }
+
+/* Comparatif : cartes réservées au téléphone */
+.cine-cmp-cards { display: none; }
+
+/* Page contact : bloc e-mail */
+.contact-mail { background: var(--a-bg); }
+.contact-mail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.contact-mail-link { display: inline-block; margin: 18px 0 12px; font-family: var(--f-display); font-stretch: 108%; font-weight: 650; font-size: clamp(1.3rem, 0.9rem + 1.6vw, 2.2rem); color: var(--a-accent); text-decoration: none; overflow-wrap: anywhere; background: linear-gradient(currentColor 0 0) left bottom / 0 2px no-repeat; transition: background-size 400ms cubic-bezier(.2,.7,.1,1); }
+.contact-mail-link:hover { background-size: 100% 2px; }
+.contact-mail-form { padding: clamp(20px, 3vw, 32px); border-radius: 18px; background: var(--a-panel); border: 1px solid var(--a-line); }
+.contact-mail-form .act-head h3 { display: none; }
+@media (max-width: 860px) { .contact-mail-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Barre d'action mobile ---------- */
+@media (max-width: 760px) {
+  .sticky-cta { grid-template-columns: 1.15fr 1fr; gap: 8px; background: rgb(11 21 32 / 0.94) !important; border-top: 1px solid var(--a-line) !important; }
+  .sticky-cta .act-btn { min-height: 50px; padding: 0 12px; font-size: 0.95rem; }
+  .sticky-cta .act-btn::before { animation: none; }
+}
+
+/* ---------- Téléphone ---------- */
+@media (max-width: 760px) {
+  /* En-tête : un seul bouton compact à côté du menu */
+  .header-cta.act-btn { min-height: 38px; padding: 0 14px; font-size: 0.82rem; }
+  .header-cta.act-btn::before { animation: none; }
+
+  /* Héros : titre et deux boutons, rien d'autre ne gêne la lecture */
+  .cine-hero { min-height: 100svh; }
+  .cine-h1 { font-size: clamp(2.1rem, 9.4vw, 2.8rem); max-width: 13ch; }
+  .cine-lede { display: none; }
+  .cine-hero-body { padding-bottom: 24px; }
+  .cine-ctas { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .cine-ctas .act-btn, .cine-ctas .cine-btn { width: 100%; }
+  .cine-credit { top: auto !important; bottom: 8px !important; right: 12px !important; left: auto; font-size: 0.58rem; z-index: 2; }
+  .cine-osd { display: none; }
+  .cine-telemetry { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 14px 26px; }
+  .cine-telemetry dt { font-size: 0.66rem; }
+  .cine-telemetry dd { font-size: 0.82rem; }
+
+  /* Engagements : titres seuls */
+  .cine-facts-grid { padding-block: 22px; row-gap: 14px; }
+  .cine-facts-grid span { display: none; }
+  .cine-facts-grid strong { font-size: 0.95rem; line-height: 1.3; }
+
+  /* Rythme vertical resserré */
+  .cine-sec { padding-block: 56px; }
+  .act-hub { padding-block: 48px 56px; }
+  .act-hub-title { font-size: 2rem; }
+  .cine-final { padding-block: 64px; }
+  .cine-text p:nth-of-type(2) { display: none; }
+  .cine-photo, .cine-photo--tall { aspect-ratio: 16 / 10; }
+
+  /* Comparatif : cartes lisibles au lieu d'un tableau à faire défiler */
+  .cine-table-wrap { display: none; }
+  .cine-cmp-head p { font-size: 1rem; }
+  .cine-cmp-cards { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .cine-cmp-cards li { display: grid; gap: 2px; padding: 14px 16px; border-radius: 12px; background: var(--k-panel, #172433); border-left: 3px solid var(--a-accent); }
+  .cine-cmp-cards span { font-family: var(--f-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--a-muted); }
+  .cine-cmp-cards strong { font-size: 1.05rem; }
+  .cine-cmp-cards small { color: var(--a-muted); font-size: 0.82rem; }
+
+  /* Prestations : cartes plus courtes */
+  .cine-svc a { padding: 22px 18px; }
+  .cine-svc p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Villes : la vérification par code postal suffit, la liste reste dans le menu et le pied de page */
+  .cine-zone-head p { display: none; }
+  .cine .cine-h3, .cine-cities { display: none; }
+  .cine-zone-check { margin-bottom: 20px; }
+
+  /* Étude avec photos : titre plus court */
+  .cine-h2--xl { font-size: 1.9rem; }
+
+  /* Pied de page allégé */
+  .footer-cities { display: none; }
+  .footer-top { gap: 28px 16px; padding-bottom: 32px; }
+  .footer-brand p { display: none; }
+  .footer-ctas .act-btn { flex: 1 1 140px; }
+  .footer-bottom nav ul { gap: 6px 14px; flex-wrap: wrap; }
+
+  /* Bandeau de fin de page */
+  .cta-band .cta-row .act-btn { flex: 1 1 100%; }
+  .cta-band::before { display: none; }
+
+  /* Pages intérieures : héros plus compact */
+  .page-hero { overflow: hidden; }
+  .page-hero .lede { font-size: 1.05rem; }
+
+  /* Formulaire d'étude : le clavier iPhone ne zoome plus (champs en 16 px) */
+  input, select, textarea { font-size: max(16px, 1em); }
+
+  /* Le bouton de contact flottant laisse la place à la barre d'action */
+  .quick { display: none !important; }
+}
+
+/* Rien ne dépasse horizontalement sur petit écran */
+@media (max-width: 760px) {
+  html, body { overflow-x: clip; }
+  img, svg, video { max-width: 100%; }
+}
+
+/* L'en-tête mobile reste épuré : la barre d'action du bas porte la brochure et le rappel. */
+@media (max-width: 760px) { .header-cta.act-btn { display: none; } .burger { margin-left: auto; } }
+.cine-final-mobile { display: none; }
+.footer-ctas .act-btn { white-space: nowrap; }
+@media (max-width: 760px) {
+  /* Accueil : le formulaire d'étude complet vit sur la page contact, ici un seul bouton */
+  .cine-final-form { display: none; }
+  .cine-final-mobile { display: flex; }
+  .footer-ctas { display: grid; grid-template-columns: 1fr; width: 100%; }
+}
+@media (max-width: 760px) {
+  /* Révélations au défilement : sur téléphone, le contenu n'est plus jamais masqué (évite les zones noires
+     pendant un défilement rapide), seul un léger glissement subsiste. */
+  .js [data-reveal] { opacity: 1; transform: translateY(12px); transition-duration: 500ms; }
+}
