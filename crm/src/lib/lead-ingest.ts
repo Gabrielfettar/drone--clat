@@ -5,6 +5,7 @@ import { getGoogleAuthForUser, hasGoogleScope, GOOGLE_SCOPES } from "@/lib/googl
 import { aiConfigured, aiFastModel, claudeJson } from "@/lib/ai";
 import { enrichCompanyFromPappers, pappersConfigured } from "@/lib/pappers";
 import { advanceDealForLead, dealTitle } from "@/lib/deal-sync";
+import { applyVisit, type VisitFields } from "@/lib/visit-ingest";
 import { surfaceEstimate } from "@/lib/deal-value";
 import { geocodeFr } from "@/lib/geo";
 import { SERVICES } from "@/lib/business";
@@ -342,7 +343,7 @@ export type WebsiteLead = RequestFields & {
   acquisition?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string; utmTerm?: string; utmContent?: string; landing?: string;
   /** Formulaires Meta : ensemble de publicités et plateforme (Facebook / Instagram). */
   adSet?: string; adPlatform?: string;
-};
+} & VisitFields;
 
 /** Sépare « MATHIEU Marie-Noëlle » / « Sarah Catteau » en prénom et nom. */
 function splitName(raw: string, email?: string | null) {
@@ -399,6 +400,7 @@ export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" 
       : { title: `Nouvelle demande de devis (client connu)${w.city ? ` — ${w.city}` : ""}`, description: detail, priority: "HIGH", dueAt: new Date(), leadId: existing.id, ownerId: existing.ownerId } });
     await prisma.activity.create({ data: { type: "SYSTEM", title: metaForm ? "Nouvelle demande via un formulaire Meta (client connu)" : plan ? `${plan.activity} via le site (client connu)` : "Nouvelle demande via le site (client connu)", description: detail.slice(0, 600), leadId: existing.id, ...(plan ? { metadata: { inbound: true, channel: "website", kind: plan.kind } } : {}) } });
     await advanceDealForLead(existing.id, "DISCOVERY", existing.ownerId);
+    if (!metaForm) await applyVisit(existing.id, w, { ref: w.ref });
     return { leadId: existing.id, created: false as const, brochureSent: brochure?.sent };
   }
 
@@ -416,6 +418,7 @@ export async function ingestWebsiteLead(w: WebsiteLead, opts: { origin?: "site" 
     source, tag: metaForm ? "formulaire-meta" : plan ? plan.tag : source === "META_ADS" ? "pub-meta" : "devis-site", detail, ownerId: assignee?.id ?? null,
     request: plan ? { task: { ...plan.task, title: plan.task.title([first, last === "—" ? "" : last].filter(Boolean).join(" ") || email || "Contact") }, activity: plan.activity } : undefined,
   });
+  if (!metaForm) await applyVisit(leadId, w, { ref: w.ref });
   return { leadId, created: true as const, brochureSent: brochure?.sent };
 }
 

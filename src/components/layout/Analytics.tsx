@@ -1,6 +1,7 @@
 'use client';
 import Script from 'next/script';
 import { useEffect } from 'react';
+import { recordEvent } from '@/lib/visit';
 
 /**
  * Mesure d'audience sans cookie (Plausible), chargée seulement si NEXT_PUBLIC_PLAUSIBLE_DOMAIN est défini.
@@ -15,7 +16,7 @@ export function Analytics() {
   useEffect(() => {
     const on = (e: MouseEvent) => {
       const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-track]');
-      if (el) window.plausible?.(el.dataset.track!, { props: { path: location.pathname } });
+      if (el) { window.plausible?.(el.dataset.track!, { props: { path: location.pathname } }); recordEvent(el.dataset.track!); }
     };
     document.addEventListener('click', on);
     return () => document.removeEventListener('click', on);
@@ -25,5 +26,7 @@ export function Analytics() {
 }
 
 export function track(event: string, props?: Record<string, string>) {
-  if (typeof window !== 'undefined') window.plausible?.(event, props ? { props } : undefined);
+  if (typeof window === 'undefined') return;
+  window.plausible?.(event, props ? { props } : undefined);
+  recordEvent([event, ...Object.values(props ?? {})].filter(Boolean).join(':'));
 }

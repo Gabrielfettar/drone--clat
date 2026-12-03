@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { recordEvent } from '@/lib/visit';
 import { useId, useMemo, useState } from 'react';
 import { places as nearPlaces, haversineKm } from '@/content/places';
 import { cities } from '@/content/cities';
@@ -42,6 +43,7 @@ export function ZoneChecker({ compact = false }: { compact?: boolean }) {
       }).sort((a, b) => a.km - b.km);
       if (!communes.length) { setRes({ state: 'error', message: 'Aucune commune trouvée pour ce code postal. Vérifiez la saisie.' }); return; }
       setRes({ state: 'done', communes, pick: 0 });
+      recordEvent(`zone:${cp} ${communes[0].nom} (${Math.round(communes[0].km)} km)`);
     } catch {
       setRes({ state: 'error', message: 'Le service de localisation ne répond pas. Indiquez votre code postal dans la demande d’étude : nous vérifierons nous-mêmes.' });
     }
