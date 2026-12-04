@@ -19,6 +19,7 @@ const retention = [
   ['Photos jointes à la demande', 'Images du bâtiment', 'Même durée que la demande, puis suppression'],
   ['Client : suivi du chantier et rapport photo', 'Coordonnées, adresse du chantier, photos avant / après', 'Durée de la relation commerciale, puis 3 ans à compter du dernier contact'],
   ['Client : devis et factures', 'Pièces comptables', '10 ans (obligation comptable légale)'],
+  ['Journal de visite et ville approximative (si vous les avez acceptés)', 'Provenance, pages vues, appareil, ville estimée d’après la connexion', 'Même durée que la demande à laquelle ils sont joints'],
   ['Mesure d’audience (si activée)', 'Statistiques agrégées, sans identifiant', 'Selon la configuration de l’outil, données non nominatives'],
 ];
 
@@ -99,6 +100,9 @@ export default function ConfidentialitePage() {
             <h2>Vérification de la zone d’intervention</h2>
             <p>Lorsque vous saisissez un code postal dans l’outil de vérification de zone, ce code est envoyé à l’API Découpage administratif (geo.api.gouv.fr), service public de l’État, afin de retrouver la commune correspondante. Aucune autre information n’est transmise, et rien n’est conservé par {site.name}.</p>
 
+            <h2>Préparation de votre demande (avec votre accord)</h2>
+            <p>Si vous l’acceptez dans le bandeau affiché à votre arrivée, nous joignons à la demande que vous nous envoyez : votre <strong>ville approximative</strong>, déduite de votre connexion internet sur notre propre serveur (<a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>), sans conserver ni transmettre votre adresse IP ; le <strong>type de votre appareil</strong> ; et le <strong>journal de votre visite</strong> (provenance, pages consultées, temps passé, vérification de zone). Cela nous sert à savoir si vous êtes dans notre zone et à préparer notre réponse. Base légale : votre consentement (article 6.1.a du RGPD), que vous pouvez retirer à tout moment avec le lien « Gérer les cookies » en bas de chaque page. Sans accord, rien de tout cela n’est collecté et les formulaires fonctionnent de la même façon. Détail sur la page <Link href="/cookies/">cookies</Link>.</p>
+
             <h2>Mesure d’audience</h2>
             <p>Si elle est activée, la mesure d’audience du site est assurée par <strong>Plausible Analytics</strong>, un outil qui ne dépose aucun cookie et n’utilise pas d’identifiant persistant. Il produit des statistiques agrégées (pages vues, provenance, type d’appareil) qui ne permettent pas de vous identifier. Le détail figure sur la page <Link href="/cookies/">cookies</Link>.</p>
 
@@ -106,7 +110,7 @@ export default function ConfidentialitePage() {
             <p>Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité de vos données, ainsi que du droit de définir des directives sur leur sort après votre décès. Pour les exercer, écrivez-nous à {contact}. Nous vous répondrons dans un délai d’un mois au plus.</p>
             <p>Si vous estimez, après nous avoir contactés, que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer">www.cnil.fr/fr/plaintes</a>.</p>
 
-            <p className="pb-updated">Dernière mise à jour : <time dateTime="2026-11-25">25 novembre 2026</time></p>
+            <p className="pb-updated">Dernière mise à jour : <time dateTime="2026-12-03">3 décembre 2026</time></p>
           </div>
         </div>
       </section>

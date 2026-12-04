@@ -8,6 +8,7 @@ import { sourceLabel } from '@/lib/attribution';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendLeadConversion } from '@/lib/meta-capi';
 import { site } from '@/config/site';
+import { buildVisitReport } from '@/lib/visit-report';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,7 +59,7 @@ async function sendBrochure(r: ContactRequest, id: string) {
 }
 
 /** Renvoie null si le CRM n'est pas configuré, sinon sa réponse (brochureSent : envoyée par la boîte du CRM). */
-async function toCrm(r: ContactRequest, id: string, extra: Record<string, string>): Promise<{ brochureSent?: boolean } | null> {
+async function toCrm(r: ContactRequest, id: string, extra: Record<string, unknown>): Promise<{ brochureSent?: boolean } | null> {
   const url = process.env.CRM_INBOUND_URL, secret = process.env.CRM_INBOUND_SECRET;
   if (!url || !secret) return null;
   const { consent: _c, ...fields } = r; void _c;
@@ -111,11 +112,13 @@ export async function POST(req: Request) {
   const promise = r.kind === 'rappel' ? callbackPromise() : undefined;
 
   // Le CRM enregistre le prospect et envoie la brochure depuis sa boîte mail intégrée.
-  const extra: Record<string, string> = promise ? { callbackBy: promise.by.toISOString() } : {};
+  // Accord « suivi de visite » : ville approximative (par l'adresse IP, calculée ici) et parcours sur le site.
+  const visit = buildVisitReport(form.get('_visit'), ip, req.headers.get('user-agent') ?? '');
+  const extra: Record<string, unknown> = { ...(promise ? { callbackBy: promise.by.toISOString() } : {}), ...visit?.fields };
   let crm: { brochureSent?: boolean } | null = null, crmFailed = false;
   try { crm = await toCrm(r, id, extra); } catch (e) { crmFailed = true; console.error(`[demande] ${id} canal crm en échec: ${(e as Error).message}`); }
   const sent = crm?.brochureSent === true || (await sendBrochure(r, id));
-  const team = await toTeam(r, id, [['Demande', KIND_LABEL[r.kind]], ['Rappel promis avant', promise?.by.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', hour: '2-digit', minute: '2-digit' })], ['Brochure', r.kind === 'brochure' ? (sent ? 'envoyée par e-mail' : 'non envoyée, téléchargée sur le site') : undefined], ['Source', sourceLabel(r)]])
+  const team = await toTeam(r, id, [['Demande', KIND_LABEL[r.kind]], ['Rappel promis avant', promise?.by.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', hour: '2-digit', minute: '2-digit' })], ['Brochure', r.kind === 'brochure' ? (sent ? 'envoyée par e-mail' : 'non envoyée, téléchargée sur le site') : undefined], ['Source', sourceLabel(r)], ...(visit?.lines ?? [])])
     .catch((e) => { console.error(`[demande] ${id} canal email en échec: ${(e as Error).message}`); return false; });
   let delivered = (crm !== null && !crmFailed) || team || sent;
 
