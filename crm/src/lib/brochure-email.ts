@@ -5,6 +5,7 @@ import { sendFromAccount } from "@/lib/outreach-providers";
 import { readMailbox } from "@/lib/mailbox";
 import { pickSendingAccount } from "@/lib/quote-email";
 import { companyIdentity } from "@/lib/quotes";
+import { recordOutgoingMail } from "@/lib/mail-record";
 
 /**
  * Brochure demandée sur le site : envoyée tout de suite depuis la boîte mail intégrée au CRM
@@ -47,5 +48,10 @@ export async function sendBrochureEmail(to: string, firstName: string | undefine
     html,
     attachments: [{ filename: "drone-eclat-brochure.pdf", content: pdfCache, contentType: "application/pdf" }],
   });
+  if (r.ok) {
+    // Fiche pas encore créée à cet instant : le mail est rattaché à la synchro suivante (linkOrphanMessages)
+    await recordOutgoingMail({ account, ownerId: owner, to, subject: `Votre brochure ${company.tradeName}`, text, messageId: r.messageId, origin: "BROCHURE" })
+      .catch((e) => console.error("[brochure] historique", e instanceof Error ? e.message : e));
+  }
   return r.ok ? { sent: true, from: readMailbox(account).fromAddress } : { sent: false, error: r.error ?? "Envoi impossible" };
 }

@@ -73,7 +73,7 @@ async function deliver(fu: { id: string; ownerId: string; leadId: string; accoun
 
   await prisma.inboxMessage.create({
     data: {
-      accountId: account.id, ownerId: fu.ownerId, direction: "OUT",
+      accountId: account.id, ownerId: fu.ownerId, direction: "OUT", origin: "FOLLOW_UP",
       messageId: sent.messageId ?? null, inReplyTo: lastIn?.messageId ?? null,
       fromName: mailbox.fromName, fromEmail: mailbox.fromAddress.toLowerCase(), toEmail: fu.toEmail,
       subject: fu.subject, text: fu.body, snippet: fu.body.replace(/\s+/g, " ").slice(0, 200),

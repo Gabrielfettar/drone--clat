@@ -588,6 +588,12 @@ model Appointment {
   meetSyncedAt     DateTime?
   meetSyncAttempts Int       @default(0)
 
+  // Compte rendu importé (Wispr Flow, saisie manuelle) : source, lien, données structurées
+  notesSource     String? // GEMINI | WISPR | MANUEL
+  notesUrl        String?
+  notesImportedAt DateTime?
+  insights        Json? // { summary, needs[], decisions[], objections[], nextSteps[], budget, timeline, decisionMaker, temperature, facts{} }
+
   leadId String?
   lead   Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
   userId String?
@@ -661,6 +667,10 @@ model OutreachAccount {
   imapCheckedAt     DateTime?
   imapUidValidity   String?
   imapLastUid       Int?
+  // Dossier « Envoyés » relu pour garder aussi les mails écrits hors du CRM (webmail, téléphone)
+  sentFolder        String?
+  sentUidValidity   String?
+  sentLastUid       Int?
   lastSyncAt        DateTime?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
@@ -678,6 +688,8 @@ model InboxMessage {
   account              OutreachAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   ownerId              String
   direction            String           @default("IN") // IN, OUT
+  // D'où vient le mail : CRM_REPLY, CRM_COMPOSE, CRM_PROPOSAL, BROCHURE, QUOTE, FOLLOW_UP, MAILBOX_SENT (dossier Envoyés), null = boîte de réception
+  origin               String?
   uid                  Int?
   messageId            String?
   inReplyTo            String?
@@ -705,6 +717,7 @@ model InboxMessage {
 
   @@unique([accountId, uid])
   @@index([ownerId, receivedAt])
+  @@index([accountId, messageId])
   @@index([leadId])
 }
 

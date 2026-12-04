@@ -191,3 +191,46 @@ export async function processWarmupMessages(config: ImapConfig, messageIds: stri
   });
   return found;
 }
+
+/** Finds the "Sent" folder of a mailbox (special-use flag first, then usual names in English and French). */
+async function sentFolderPath(client: ImapFlow, known?: string | null) {
+  const boxes = await client.list();
+  if (known && boxes.some((b) => b.path === known)) return known;
+  const sent =
+    boxes.find((b) => b.specialUse === "\\Sent") ??
+    boxes.find((b) => SENT_NAMES.test(b.name)) ??
+    boxes.find((b) => /sent|envoy/i.test(b.path));
+  return sent?.path ?? null;
+}
+
+/**
+ * Reads the "Sent" folder (newer than `lastUid`, or the 50 most recent on first sync), read-only.
+ * Emails written outside the CRM (webmail, phone) then join the prospect's history too.
+ */
+export async function fetchSentFolder(config: ImapConfig, state: { folder?: string | null; uidValidity?: string | null; lastUid?: number | null }, opts: { maxSource?: number } = {}) {
+  return withImap(config, async (client) => {
+    const folder = await sentFolderPath(client, state.folder);
+    if (!folder) return { folder: null, uidValidity: null, lastUid: 0, messages: [] as RawInboxMessage[] };
+    const lock = await client.getMailboxLock(folder, { readOnly: true });
+    try {
+      const box = client.mailbox;
+      if (!box) return { folder, uidValidity: null, lastUid: 0, messages: [] as RawInboxMessage[] };
+      const uidValidity = String(box.uidValidity);
+      const lastUid = state.uidValidity === uidValidity && state.folder === folder ? state.lastUid ?? 0 : 0;
+      if (!box.exists) return { folder, uidValidity, lastUid, messages: [] as RawInboxMessage[] };
+      const range = lastUid ? `${lastUid + 1}:*` : `${Math.max(1, box.exists - 49)}:*`;
+      const messages: RawInboxMessage[] = [];
+      for await (const msg of client.fetch(
+        range,
+        { uid: true, envelope: true, internalDate: true, source: { maxLength: opts.maxSource ?? 262_144 } },
+        { uid: Boolean(lastUid) },
+      )) {
+        if (msg.uid > lastUid) messages.push(msg as unknown as RawInboxMessage);
+      }
+      const newest = messages.reduce((max, m) => Math.max(max, m.uid), lastUid);
+      return { folder, uidValidity, lastUid: newest, messages };
+    } finally {
+      lock.release();
+    }
+  });
+}

@@ -5,6 +5,7 @@ import { imapConfig, readMailbox } from "@/lib/mailbox";
 import { isOptOutReply, OPT_OUT_TAG, replyHead } from "@/lib/outreach";
 import { incomingEmailSignals } from "@/lib/email-signals";
 import { processDeliveryReports } from "@/lib/email-delivery";
+import { linkOrphanMessages, syncSentFolder } from "@/lib/mail-history";
 import type { OutreachAccount } from "@prisma/client";
 
 const isWarmupSubject = (subject: string) => subject.toUpperCase().includes("[WARMUP]");
@@ -207,6 +208,8 @@ export async function syncAccountInbox(account: OutreachAccount): Promise<{ acco
       if (!row.isWarmup && (!row.isAutomated || isOptOutReply(row.text)) && !ownAddresses.has(row.fromEmail)) await handleProspectReply(row, created.id, references);
     }
     await processDeliveryReports(account).catch(() => console.error("[inbox] delivery report processing failed"));
+    // Mails écrits hors du CRM (webmail, téléphone) : relus dans « Envoyés » pour l'historique des fiches
+    await syncSentFolder(account, ownAddresses).catch((e) => console.error("[inbox] sent folder", e instanceof Error ? e.message : e));
     await prisma.outreachAccount.update({
       where: { id: account.id },
       data: { imapUidValidity: result.uidValidity, imapLastUid: result.lastUid, lastSyncAt: new Date(), imapStatus: "OK", imapError: null, imapCheckedAt: new Date() },
@@ -225,5 +228,6 @@ export async function syncInboxes(ownerId?: string) {
   for (const account of accounts) {
     if (imapConfig(readMailbox(account))) results.push(await syncAccountInbox(account));
   }
+  if (!ownerId) await linkOrphanMessages().catch((e) => console.error("[inbox] orphan linking", e instanceof Error ? e.message : e));
   return results;
 }

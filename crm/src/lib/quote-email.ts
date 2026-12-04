@@ -4,6 +4,7 @@ import { readMailbox } from "@/lib/mailbox";
 import { companyIdentity, publicQuoteUrl } from "@/lib/quotes";
 import { quotePdf } from "@/lib/quote-pdf";
 import { euros } from "@/lib/quote-math";
+import { recordOutgoingMail } from "@/lib/mail-record";
 import type { Quote, QuoteLine } from "@prisma/client";
 
 /**
@@ -58,5 +59,9 @@ ${esc(intro).replace(/\n/g, "<br/>")}
     attachments: [{ filename: `Devis-${quote.number}.pdf`, content: pdf, contentType: "application/pdf" }],
   });
   if (!sent.ok) return { ok: false as const, error: sent.error ?? "Envoi impossible" };
+  await recordOutgoingMail({
+    account, ownerId: userId, leadId: quote.leadId, to: quote.clientEmail, subject: `Votre devis ${quote.number} — ${company.tradeName}`,
+    text, messageId: sent.messageId, origin: "QUOTE",
+  }).catch((e) => console.error("[quote-email] historique", e instanceof Error ? e.message : e));
   return { ok: true as const, from: readMailbox(account).fromAddress, messageId: sent.messageId };
 }
