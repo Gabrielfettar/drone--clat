@@ -182,6 +182,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5" />
                     {[lead.city, lead.region].filter(Boolean).join(" • ")}
+                    {lead.tags?.includes("ville-estimee") && <span className="text-xs text-muted-foreground" title="Estimée d’après la connexion du visiteur, avec son accord : à confirmer">(estimée)</span>}
                   </span>
                 )}
                 <Badge variant="outline" className="text-[10px]">{CLIENT_TYPE_META[lead.clientType as keyof typeof CLIENT_TYPE_META]?.label ?? lead.clientType}</Badge>

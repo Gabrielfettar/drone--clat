@@ -9,6 +9,7 @@ import { track } from '@/components/layout/Analytics';
 import { captureAttribution } from '@/lib/attribution';
 import { metaTrack } from '@/components/layout/MetaPixel';
 import { adsAllowed } from '@/lib/consent';
+import { visitPayload } from '@/lib/visit';
 
 type Data = Record<string, string>;
 type Errors = Record<string, string>;
@@ -163,6 +164,8 @@ export function Estimator() {
     for (const f of files) fd.append('photos', await shrink(f));
     fd.append('_e', String(Date.now() - started.current));
     if (adsAllowed()) fd.append('_ads', '1'); // accord cookies publicitaires : autorise l'envoi de la conversion à Meta
+    const visit = visitPayload(); // accord « suivi de visite » : ville approximative et parcours
+    if (visit) fd.append('_visit', visit);
     fd.append('website', (document.getElementById(`${id}-website`) as HTMLInputElement | null)?.value ?? '');
     try {
       const r = await fetch('/api/devis', { method: 'POST', body: fd });

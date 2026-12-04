@@ -16,6 +16,7 @@ import { StickyCta } from '@/components/layout/StickyCta';
 import { ActionDialog } from '@/components/actions/ActionDialog';
 import { Analytics } from '@/components/layout/Analytics';
 import { AttributionInit } from '@/components/layout/AttributionInit';
+import { VisitInit } from '@/components/layout/VisitInit';
 import { MetaPixel } from '@/components/layout/MetaPixel';
 import { ConsentBanner } from '@/components/layout/ConsentBanner';
 import { JsonLd } from '@/components/ui/JsonLd';
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ActionDialog />
         <RevealInit />
         <AttributionInit />
+        <VisitInit />
         <Analytics />
         <MetaPixel />
         <ConsentBanner />

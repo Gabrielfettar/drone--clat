@@ -7,6 +7,7 @@ import { sourceLabel } from '@/lib/attribution';
 import { checkFiles, type CheckedFile } from '@/lib/files';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendLeadConversion } from '@/lib/meta-capi';
+import { buildVisitReport, type VisitReport } from '@/lib/visit-report';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,14 +40,14 @@ async function toSheet(l: Lead, id: string, notes: string[], files: CheckedFile[
 }
 
 /** CRM Drone Éclat (dossier crm/ du dépôt) : la demande arrive directement sur la fiche prospect. */
-async function toCrm(l: Lead, id: string, notes: string[]) {
+async function toCrm(l: Lead, id: string, notes: string[], visit: VisitReport | null) {
   const url = process.env.CRM_INBOUND_URL, secret = process.env.CRM_INBOUND_SECRET;
   if (!url || !secret) return false;
   const { consent: _c, ...fields } = l; void _c;
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-inbound-secret': secret },
-    body: JSON.stringify({ lead: { ...fields, ref: id, receivedAt: new Date().toISOString(), clientType: clientType(l), priority: priority(l), notes, acquisition: sourceLabel(l) } }),
+    body: JSON.stringify({ lead: { ...fields, ...visit?.fields, ref: id, receivedAt: new Date().toISOString(), clientType: clientType(l), priority: priority(l), notes, acquisition: sourceLabel(l) } }),
     signal: AbortSignal.timeout(20000),
   });
   if (!r.ok) throw new Error(`crm ${r.status}`);
@@ -64,10 +65,10 @@ async function resend(payload: Record<string, unknown>) {
 }
 
 /** Notification interne. Répondre à l'e-mail écrit au prospect. */
-async function toEmail(l: Lead, id: string, notes: string[], files: CheckedFile[]) {
+async function toEmail(l: Lead, id: string, notes: string[], files: CheckedFile[], visit: VisitReport | null) {
   const key = process.env.RESEND_API_KEY, to = process.env.LEAD_TO_EMAIL, from = process.env.LEAD_FROM_EMAIL;
   if (!key || !to || !from) return false;
-  const m = leadNotificationEmail(l, id, notes);
+  const m = leadNotificationEmail(l, id, [...notes, ...(visit?.lines ?? []).filter(([, v]) => v).map(([k, v]) => `${k} : ${v}`)]);
   await resend({ from, to: to.split(',').map((s) => s.trim()), reply_to: l.email, subject: m.subject, html: m.html, attachments: files.map((f) => ({ filename: f.name, content: f.data.toString('base64') })) });
   return true;
 }
@@ -94,10 +95,10 @@ async function confirmToProspect(l: Lead, id: string, photos: number, via: strin
 }
 
 /** Envoie la demande vers chaque canal configuré. Succès si au moins un canal l'a reçue. */
-async function deliver(l: Lead, id: string, files: CheckedFile[]) {
+async function deliver(l: Lead, id: string, files: CheckedFile[], visit: VisitReport | null) {
   const notes = preliminaryNotes(l);
   const channels = ['sheet', 'email', 'crm'] as const;
-  const results = await Promise.allSettled([toSheet(l, id, notes, files), toEmail(l, id, notes, files), toCrm(l, id, notes)]);
+  const results = await Promise.allSettled([toSheet(l, id, notes, files), toEmail(l, id, notes, files, visit), toCrm(l, id, notes, visit)]);
   const via = channels.filter((_, k) => results[k].status === 'fulfilled' && (results[k] as PromiseFulfilledResult<boolean>).value);
   results.forEach((r, k) => { if (r.status === 'rejected') console.error(`[devis] ${id} canal ${channels[k]} en échec: ${(r.reason as Error).message}`); });
   if (via.length) return via.join('+');
@@ -105,7 +106,7 @@ async function deliver(l: Lead, id: string, files: CheckedFile[]) {
     // Développement : la demande est enregistrée localement pour pouvoir tester le parcours de bout en bout.
     const dir = path.join(process.cwd(), '.leads', id);
     await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, 'demande.json'), JSON.stringify({ id, receivedAt: new Date().toISOString(), clientType: clientType(l), priority: priority(l), lead: l, notes }, null, 2));
+    await writeFile(path.join(dir, 'demande.json'), JSON.stringify({ id, receivedAt: new Date().toISOString(), clientType: clientType(l), priority: priority(l), lead: l, notes, visit: visit?.fields }, null, 2));
     for (const f of files) await writeFile(path.join(dir, f.name), f.data);
     return 'local';
   }
@@ -146,7 +147,9 @@ export async function POST(req: Request) {
 
   const id = ref();
   try {
-    const via = await deliver(parsed.data, id, files.files);
+    // Accord « suivi de visite » : ville approximative (par l'adresse IP, calculée ici) et parcours sur le site.
+    const visit = buildVisitReport(form.get('_visit'), ip, req.headers.get('user-agent') ?? '');
+    const via = await deliver(parsed.data, id, files.files, visit);
     const l = parsed.data;
     const [ack, meta] = await Promise.all([
       confirmToProspect(l, id, files.files.length, via),

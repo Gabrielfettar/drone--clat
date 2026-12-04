@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { requestSchemas, APPT_TYPES, APPT_SLOTS, apptDays, callbackPromise, type RequestKind } from '@/lib/requests';
 import { captureAttribution } from '@/lib/attribution';
 import { adsAllowed } from '@/lib/consent';
+import { visitPayload } from '@/lib/visit';
 import { track } from '@/components/layout/Analytics';
 import { metaTrack } from '@/components/layout/MetaPixel';
 import { site } from '@/config/site';
@@ -80,6 +81,8 @@ export function ActionForm({ kind, onSwitch, autoFocus }: { kind: RequestKind; o
     fd.append('_e', String(Date.now() - started.current));
     fd.append('website', (e.currentTarget.elements.namedItem('website') as HTMLInputElement | null)?.value ?? '');
     if (adsAllowed()) fd.append('_ads', '1');
+    const visit = visitPayload(); // accord « suivi de visite » : ville approximative et parcours
+    if (visit) fd.append('_visit', visit);
     try {
       const r = await fetch('/api/demande/', { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
