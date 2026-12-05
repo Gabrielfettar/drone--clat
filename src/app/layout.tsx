@@ -44,13 +44,16 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
   openGraph: { type: 'website', locale: 'fr_FR', siteName: site.name, url: absoluteUrl('/'), images: [{ url: '/og-default.jpg', width: 1200, height: 630, alt: 'Drone Éclat : un drone nettoie une toiture en tuiles' }] },
   twitter: { card: 'summary_large_image' },
+  // Icônes d'onglet (v2) : noms de fichiers versionnés pour forcer Safari à oublier l'ancienne icône.
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '48x48' },
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon.ico?v=2', sizes: '48x48' },
+      { url: '/icons/site-v2-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icons/site-v2.svg', type: 'image/svg+xml' },
+      { url: '/icons/site-v2-192.png', type: 'image/png', sizes: '192x192' },
     ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    shortcut: '/favicon.ico?v=2',
+    apple: [{ url: '/icons/apple-touch-icon-v2.png', sizes: '180x180' }],
   },
   formatDetection: { telephone: false },
   // Vérification du domaine dans Meta Business (code public, réglé par variable d'environnement).
