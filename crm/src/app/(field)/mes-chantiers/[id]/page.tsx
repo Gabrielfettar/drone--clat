@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpenCheck, CalendarClock, MapPin, MessageSquare, Navigation, Phone, User, Users, Wind, ShieldCheck, FlaskConical, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, CalendarClock, MapPin, MessageSquare, Navigation, Phone, User, Users, Wind, ShieldCheck, FlaskConical, Image as ImageIcon, FileCheck2 } from "lucide-react";
 import { departureSms } from "@/lib/field-process";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import { assignedTo } from "@/lib/team";
 import { INTERVENTION_STATUS_META } from "@/lib/constants";
 import { FieldActions } from "@/components/field/field-actions";
+import { readinessOf } from "@/lib/compliance";
 import type { Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +32,18 @@ export default async function MyInterventionPage({ params }: { params: Promise<{
       lead: { select: { firstName: true, lastName: true, companyName: true, phone: true, building: true, material: true } },
       pilot: { select: { id: true, name: true, phone: true } },
       crew: { select: { id: true, name: true, phone: true } },
+      pilotId: true, droneId: true, drone: { select: { name: true } },
     },
   });
   if (!i) notFound();
+  // Papiers à présenter sur place : attestations de l'entreprise, du drone et du chantier marquées « équipe »
+  const [boardDocs, readiness] = await Promise.all([
+    prisma.complianceDocument.findMany({
+      where: { status: "VALID", visibleToTeam: true, fileName: { not: null }, OR: [{ scope: "COMPANY" }, { interventionId: i.id }, ...(i.droneId ? [{ droneId: i.droneId }] : [])] },
+      orderBy: [{ scope: "asc" }, { createdAt: "desc" }], take: 40, select: { id: true, title: true, expiresAt: true, scope: true },
+    }).catch(() => []),
+    ["DONE", "INVOICED", "PAID", "CANCELED"].includes(i.status) ? null : readinessOf(i).catch(() => null),
+  ]);
   const meta = INTERVENTION_STATUS_META[i.status];
   const where = [i.address, i.postalCode, i.city].filter(Boolean).join(" ");
   const team = [i.pilot ? { ...i.pilot, lead: true } : null, ...i.crew.map((c) => ({ ...c, lead: false }))].filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -102,6 +112,23 @@ export default async function MyInterventionPage({ params }: { params: Promise<{
           <a className="block text-xs text-sky-700" target="_blank" rel="noreferrer" href="https://www.geoportail.gouv.fr/donnees/restrictions-uas-categorie-ouverte-et-aeromodelisme">Restrictions drones (Géoportail)</a>
         </section>
       )}
+
+      <section className="space-y-2 rounded-xl border border-black/5 bg-card p-4">
+        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><FileCheck2 className="h-3.5 w-3.5" /> Papiers à bord{i.drone ? ` · ${i.drone.name}` : ""}</h2>
+        {readiness && !readiness.ready && (
+          <div className="rounded-lg bg-rose-500/10 p-3 text-xs text-rose-800">
+            <p className="font-semibold">Ne pas voler avant d’avoir réglé :</p>
+            {readiness.issues.filter((x) => x.level === "block").slice(0, 6).map((x, n) => <p key={n}>· {x.who} : {x.label}</p>)}
+          </div>
+        )}
+        {readiness?.ready && <p className="text-xs text-emerald-700">Documents en règle pour la date du chantier.</p>}
+        {boardDocs.length === 0 ? <p className="text-sm text-muted-foreground">Aucune attestation partagée pour l’instant.</p> : boardDocs.map((d) => (
+          <a key={d.id} href={`/api/documents/${d.id}/file`} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-sky-700 hover:bg-sky-500/10">
+            <span className="min-w-0 break-words">{d.title}</span>
+            {d.expiresAt && <span className="shrink-0 text-[11px] text-muted-foreground">jusqu’au {d.expiresAt.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</span>}
+          </a>
+        ))}
+      </section>
 
       {(i.beforePhotosUrl || i.afterPhotosUrl) && (
         <section className="flex gap-3 text-sm">

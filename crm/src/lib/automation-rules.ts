@@ -42,6 +42,10 @@ export const AUTOMATION_RULES: readonly AutomationRule[] = [
   { id: "intervention.calendar", group: "Chantiers", kind: "event", when: "Un chantier est planifié ou déplacé", then: "Événement dans Google Agenda, pilote et équipe invités", href: "/interventions", where: "Chantiers", note: "Coupée : les événements déjà créés restent dans l'agenda." },
   { id: "intervention.done_review", group: "Chantiers", kind: "event", when: "Un chantier passe à « réalisé »", then: "Tâche « Envoyer le rapport et demander un avis » à 3 jours (boutons sur la fiche du chantier) et rappel d'entretien dans environ 2 ans", href: "/tasks", where: "Tâches" },
 
+  // Conformité
+  { id: "sched.compliance", group: "Conformité", kind: "scheduled", step: "compliance", when: "Toutes les 10 min", then: "Tâche « À renouveler » 30 jours avant l'échéance d'une assurance, d'un brevet, d'une révision de drone…, puis « Document expiré » le jour venu", href: "/conformite", where: "Conformité", note: "Les tâches vont au secrétariat (sinon à l'administrateur). Une seule alerte par niveau et par document." },
+  { id: "client.message_task", group: "Conformité", kind: "event", when: "Un client écrit ou dépose un document depuis son espace", then: "Tâche « Répondre au client » ou « Vérifier le document » pour le responsable de la fiche", href: "/tasks", where: "Tâches", note: "Coupée : le message et le document restent visibles sur la fiche." },
+
   // E-mails
   { id: "sched.inbox", group: "E-mails", kind: "scheduled", step: "inbox", when: "Toutes les 10 min", then: "Relève les boîtes mail connectées et repère les réponses", href: "/inbox", where: "Boîte de réception", locked: "Indispensable : sans elle, une personne qui a répondu pourrait recevoir une relance." },
   { id: "sched.leadFollowUps", group: "E-mails", kind: "scheduled", step: "leadFollowUps", when: "À l'heure choisie", then: "Envoie les relances que vous avez programmées et validées sur les fiches", href: "/leads", where: "Fiches prospects" },

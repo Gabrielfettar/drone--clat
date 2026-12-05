@@ -21,6 +21,8 @@ enum Role {
   OPERATOR
   VIEW_ONLY
   FIELD // pilote / équipe terrain / prestataire : accès limité à « Mes chantiers »
+  SECRETARY // secrétariat : planning, documents, conformité, accueil client
+  CLIENT // client final : accès limité à son « Espace client »
 }
 
 model User {
@@ -47,6 +49,10 @@ model User {
   skills            String[] @default([]) // prestations maîtrisées
   equipment         String?  @db.Text // drones, matériel, assurances, n° télépilote…
   fieldNotes        String?  @db.Text // notes internes (non visibles par l'intéressé)
+
+  // Compte client (rôle CLIENT) : la fiche prospect / client dont il voit les chantiers, devis et documents
+  clientLeadId String? @unique
+  clientLead   Lead?   @relation("ClientAccount", fields: [clientLeadId], references: [id], onDelete: SetNull)
 
   // Google Calendar / Meet integration
   googleRefreshToken String?   @db.Text
@@ -78,6 +84,9 @@ model User {
   sequences         Sequence[]
   warmupMessages    WarmupMessage[]
   quotes            Quote[]           @relation("QuoteOwner")
+  complianceDocs    ComplianceDocument[] @relation("DocPerson")
+  uploadedDocs      ComplianceDocument[] @relation("DocUploader")
+  reviewedDocs      ComplianceDocument[] @relation("DocReviewer")
 }
 
 model Account {
@@ -237,6 +246,8 @@ model Lead {
   leadFollowUps       LeadFollowUp[]
   interventions       Intervention[]
   quotes              Quote[]
+  documents           ComplianceDocument[]
+  clientAccount       User?                @relation("ClientAccount")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -949,6 +960,10 @@ model Intervention {
   quoteId String? @unique // devis signé à l'origine du chantier
   quote   Quote?  @relation(fields: [quoteId], references: [id], onDelete: SetNull)
 
+  droneId   String? // drone prévu pour le vol (contrôle des documents à la date du chantier)
+  drone     Drone?               @relation(fields: [droneId], references: [id], onDelete: SetNull)
+  documents ComplianceDocument[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1040,4 +1055,101 @@ model QuoteLine {
   totalHtCents   Int     @default(0)
 
   @@index([quoteId])
+}
+
+// ============================================================
+// FLOTTE & CONFORMITÉ (drones, assurances, brevets, documents clients)
+// ============================================================
+
+enum DroneStatus {
+  ACTIVE // en service
+  MAINTENANCE // en révision
+  GROUNDED // immobilisé (panne, document manquant)
+  RETIRED // sorti de la flotte
+}
+
+model Drone {
+  id                String      @id @default(cuid())
+  name              String // nom d'usage (« Drone 1 », « Agras Compiègne »…)
+  manufacturer      String?
+  model             String?
+  serialNumber      String?     @unique
+  registrationNo    String? // n° d'enregistrement du drone (AlphaTango)
+  remoteIdNo        String? // identifiant du signalement électronique / Remote ID
+  classMark         String? // C0 à C6, ou « sans classe »
+  mtomKg            Float? // masse maximale au décollage
+  category          String? // Ouverte, Spécifique (STS / PDRA / SORA)
+  purchasedAt       DateTime?
+  flightHours       Float       @default(0)
+  lastMaintenanceAt DateTime?
+  nextMaintenanceAt DateTime?
+  status            DroneStatus @default(ACTIVE)
+  notes             String?     @db.Text
+
+  documents     ComplianceDocument[]
+  interventions Intervention[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+enum DocumentStatus {
+  PENDING // déposé par un pilote ou un client, à vérifier
+  VALID // vérifié
+  REJECTED // refusé (illisible, mauvais document…)
+  ARCHIVED // remplacé ou retiré
+}
+
+// Un document rattaché à l'entreprise (aucun lien), à une personne, un drone, un client ou un chantier.
+// `kind` renvoie au catalogue src/lib/compliance-catalog.ts.
+model ComplianceDocument {
+  id        String         @id @default(cuid())
+  scope     String // COMPANY | PERSON | DRONE | CLIENT | INTERVENTION
+  kind      String
+  title     String
+  reference String? // n° de contrat, de certificat, d'enregistrement…
+  issuer    String? // assureur, DGAC, organisme de formation…
+  issuedAt  DateTime?
+  expiresAt DateTime?
+  status    DocumentStatus @default(VALID)
+
+  visibleToClient Boolean @default(false) // le client le voit dans son espace
+  visibleToTeam   Boolean @default(false) // les pilotes le voient (attestations à présenter sur chantier)
+
+  fileName    String?
+  contentType String?
+  size        Int?
+  content     Bytes?
+
+  notes        String? @db.Text
+  rejectReason String?
+  alertStage   Int     @default(0) // 1 : alerte « expire bientôt » envoyée, 2 : alerte « expiré »
+
+  userId         String?
+  user           User?         @relation("DocPerson", fields: [userId], references: [id], onDelete: Cascade)
+  droneId        String?
+  drone          Drone?        @relation(fields: [droneId], references: [id], onDelete: Cascade)
+  leadId         String?
+  lead           Lead?         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  interventionId String?
+  intervention   Intervention? @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+
+  uploadedById String?
+  uploadedBy   User?     @relation("DocUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  reviewedById String?
+  reviewedBy   User?     @relation("DocReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([scope, kind])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([userId])
+  @@index([droneId])
+  @@index([leadId])
+  @@index([interventionId])
 }

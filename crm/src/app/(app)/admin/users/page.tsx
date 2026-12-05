@@ -71,7 +71,7 @@ export default async function AdminUsersPage() {
                     <p>{u._count.ownedLeads} leads · {u._count.ownedDeals} deals</p>
                     <p>Last login {u.lastLoginAt ? fromNow(u.lastLoginAt) : "—"}</p>
                   </div>
-                  <UserRoleSelect userId={u.id} current={u.role} canWrite={can(role, "user.write")} />
+                  <UserRoleSelect userId={u.id} current={u.role} canWrite={can(role, "user.write") && u.role !== "CLIENT"} />
                   <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${u.isActive ? "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30" : "bg-zinc-500/15 text-zinc-300 ring-1 ring-zinc-500/30"}`}>
                     {u.isActive ? "Active" : "Disabled"}
                   </span>

@@ -53,7 +53,7 @@ export const TEAM_SELECT = {
  */
 export async function assignablePeople(opts: { target?: { lat: number; lng: number } | null; services?: string[]; day?: Date | null; excludeInterventionId?: string } = {}) {
   const users = await prisma.user.findMany({
-    where: { isActive: true, role: { not: "VIEW_ONLY" } },
+    where: { isActive: true, role: { notIn: ["VIEW_ONLY", "CLIENT"] } },
     select: { id: true, name: true, role: true, isContractor: true, contractorCompany: true, baseCity: true, baseLat: true, baseLng: true, skills: true },
   });
   let busyIds = new Set<string>();

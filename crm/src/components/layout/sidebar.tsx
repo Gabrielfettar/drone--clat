@@ -28,6 +28,9 @@ import {
   FileText,
   Zap,
   Target,
+  FileCheck2,
+  ClipboardCheck,
+  LayoutGrid,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -45,6 +48,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { section: "Au quotidien",  href: "/dashboard",  label: "Vue d’ensemble", icon: LayoutDashboard },
+  { section: "Au quotidien",  href: "/secretariat", label: "Secrétariat", icon: ClipboardCheck, permission: "desk.read" },
   { section: "Au quotidien",  href: "/tasks",      label: "Tâches",       icon: CheckSquare, permission: "task.read" },
   { section: "Au quotidien",  href: "/calendar",   label: "Agenda équipe", icon: CalendarDays, permission: "appointment.read.all" },
   { section: "Commercial", href: "/leads",     label: "Prospects & clients", icon: Users, permission: "lead.read.assigned" },
@@ -54,6 +58,7 @@ const NAV: NavItem[] = [
   { section: "Commercial", href: "/settings/couts", label: "Coûts de revient", icon: Calculator, permission: "quote.write" },
   { section: "Commercial", href: "/meta",      label: "Campagnes Meta", icon: Target, permission: "analytics.read" },
   { section: "Terrain & suivi", href: "/interventions", label: "Chantiers",  icon: Plane,       permission: "intervention.read" },
+  { section: "Terrain & suivi", href: "/conformite", label: "Conformité & flotte", icon: FileCheck2, permission: "compliance.read" },
   { section: "Terrain & suivi", href: "/team",       label: "Équipes terrain", icon: HardHat, permission: "team.manage" },
   { section: "Terrain & suivi", href: "/mes-chantiers", label: "Mes chantiers", icon: ClipboardList, permission: "intervention.self" },
   { section: "Terrain & suivi", href: "/process-intervention", label: "Process d’intervention", icon: BookOpenCheck, permission: "intervention.self" },
@@ -64,6 +69,7 @@ const NAV: NavItem[] = [
   { section: "Terrain & suivi", href: "/settings/telephonie", label: "Téléphonie", icon: PhoneCall, permission: "voice.configure" },
   { section: "Terrain & suivi", href: "/analytics",  label: "Analyses",     icon: BarChart3,   permission: "analytics.read" },
   { section: "Admin",      href: "/automations", label: "Automatisations", icon: Zap, permission: "automation.read" },
+  { section: "Admin",      href: "/admin/espaces", label: "Espaces & accès", icon: LayoutGrid, permission: "user.read" },
   { section: "Admin",      href: "/admin/users", label: "Utilisateurs", icon: UserCog,     permission: "user.read" },
   { section: "Admin",      href: "/settings/integrations", label: "Intégrations", icon: Plug, permission: "settings.write" },
   { section: "Admin",      href: "/settings/avis", label: "Avis Google", icon: Star, permission: "settings.write" },

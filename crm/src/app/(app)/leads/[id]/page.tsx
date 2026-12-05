@@ -56,6 +56,12 @@ import { CreateQuoteButton } from "@/components/quotes/create-quote-button";
 import { RoofEstimatePanel } from "@/components/leads/roof-estimate-panel";
 import { roofView } from "@/lib/roof-estimate";
 import { leadScope } from "@/lib/lead-access";
+import { docsWhere } from "@/lib/compliance";
+import { kindsFor } from "@/lib/compliance-catalog";
+import { clientMessages } from "@/lib/client-space";
+import { DocumentsCard } from "@/components/compliance/documents-card";
+import { ClientAccountCard } from "@/components/client/client-account-card";
+import { ClientThread } from "@/components/client/client-thread";
 import { QUOTE_STATUS_LABEL } from "@/lib/quotes";
 import { euros } from "@/lib/quote-math";
 import {
@@ -118,6 +124,13 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   if (!lead) notFound();
 
   const canWrite = can(role, "lead.update");
+  const [clientDocs, clientAccount, clientThread] = await Promise.all([
+    docsWhere({ leadId: lead.id }).catch(() => []),
+    prisma.user.findUnique({ where: { clientLeadId: lead.id }, select: { email: true, isActive: true, lastLoginAt: true } }).catch(() => null),
+    clientMessages(lead.id).catch(() => []),
+  ]);
+  const pendingClientDocs = clientDocs.filter((d) => d.status === "PENDING").length;
+  const lastClientMsg = clientThread.at(-1);
   const canCost = canWrite && can(role, "quote.write");
   const roof = canCost ? await roofView(lead.id).catch(() => null) : null;
   const fullName = `${lead.firstName} ${lead.lastName}`;
@@ -376,6 +389,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               </div>
             </CardContent>
           </Card>
+
+          <ClientAccountCard leadId={lead.id} email={lead.email} canInvite={can(role, "client.invite")}
+            account={clientAccount ? { email: clientAccount.email, isActive: clientAccount.isActive, lastLoginAt: clientAccount.lastLoginAt?.toISOString() ?? null } : null} />
         </div>
 
         {/* Tabs */}
@@ -389,7 +405,20 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <TabsTrigger value="interventions">Chantiers · {lead.interventions.length}</TabsTrigger>
               <TabsTrigger value="calls">Appels · {lead.calls.length}</TabsTrigger>
               <TabsTrigger value="tasks">Tâches · {lead.tasks.length}</TabsTrigger>
+              <TabsTrigger value="client-space">Documents & messages · {clientDocs.length}{pendingClientDocs || lastClientMsg?.from === "client" ? " ●" : ""}</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="client-space" className="space-y-4">
+              <DocumentsCard title="Documents du client" docs={clientDocs} kinds={kindsFor("CLIENT")} target={{ leadId: lead.id }} manage={canWrite} canUpload={canWrite}
+                empty="Attestation TVA, accord du syndic, devis signé, PV de fin de chantier, photos… Ceux marqués « montrer au client » apparaissent dans son espace." />
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-sm">Messages de l’espace client</CardTitle></CardHeader>
+                <CardContent>
+                  <ClientThread side="team" endpoint={`/api/leads/${lead.id}/client-messages`} placeholder={clientAccount ? "Répondre au client" : "Le client verra ce message à sa première connexion"}
+                    messages={clientThread.map((m) => ({ ...m, at: m.at.toISOString() }))} />
+                </CardContent>
+              </Card>
+            </TabsContent>
 
             <TabsContent value="timeline">
               <Card>

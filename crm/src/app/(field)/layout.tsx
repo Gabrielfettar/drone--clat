@@ -17,7 +17,7 @@ export default async function FieldLayout({ children }: { children: React.ReactN
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-card/90 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/mes-chantiers"><Logo size={24} subtitle="Espace terrain" /></Link>
+          <Link href="/mes-chantiers"><Logo size={24} subtitle="Espace pilote" /></Link>
           <div className="flex items-center gap-2">
             {role !== "FIELD" && <Link href="/interventions" className="text-xs text-muted-foreground hover:text-foreground">CRM</Link>}
             <span className="hidden text-xs text-muted-foreground sm:inline">{session.user.name}</span>

@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Mot de passe : 12 caractères minimum" }, { status: 400 });
   }
 
-  const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY", "FIELD"];
+  const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "SECRETARY", "OPERATOR", "VIEW_ONLY", "FIELD"];
   if (body.role !== undefined && body.role !== "" && !ROLES.includes(body.role)) {
     return NextResponse.json({ error: "Rôle inconnu" }, { status: 400 });
   }

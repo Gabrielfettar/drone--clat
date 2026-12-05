@@ -9,48 +9,48 @@ import type { Role } from "@prisma/client";
  */
 export const PERMISSIONS = {
   // Leads
-  "lead.read.all": ["SUPER_ADMIN", "ADMIN", "OPERATOR", "VIEW_ONLY"],
-  "lead.read.assigned": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
-  "lead.create": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
-  "lead.update": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "lead.read.all": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "OPERATOR", "VIEW_ONLY"],
+  "lead.read.assigned": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "lead.create": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "lead.update": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "lead.delete": ["SUPER_ADMIN", "ADMIN"],
   "lead.assign": ["SUPER_ADMIN", "ADMIN"],
   "lead.export": ["SUPER_ADMIN", "ADMIN"],
 
   // Companies
-  "company.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
-  "company.write": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "company.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "company.write": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "company.delete": ["SUPER_ADMIN", "ADMIN"],
 
   // Deals / Pipeline
-  "deal.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "deal.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
   "deal.write": ["SUPER_ADMIN", "ADMIN", "SALES"],
   "deal.delete": ["SUPER_ADMIN", "ADMIN"],
   "pipeline.configure": ["SUPER_ADMIN", "ADMIN"],
 
   // Devis
-  "quote.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
-  "quote.write": ["SUPER_ADMIN", "ADMIN", "SALES"],
+  "quote.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "quote.write": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES"],
 
   // Calls
-  "call.log": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "call.log": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   // Compte Twilio du téléphone intégré : réglable par toute personne qui appelle
-  "voice.configure": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
-  "call.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "voice.configure": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "call.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
 
   // Campaigns
-  "campaign.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "campaign.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
   "campaign.write": ["SUPER_ADMIN", "ADMIN", "OPERATOR"],
   "campaign.delete": ["SUPER_ADMIN", "ADMIN"],
 
   // Tasks
-  "task.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
-  "task.write": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "task.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "task.write": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
 
   // Appointments
-  "appointment.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
-  "appointment.read.all": ["SUPER_ADMIN", "ADMIN"],
-  "appointment.write": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "appointment.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "appointment.read.all": ["SECRETARY", "SUPER_ADMIN", "ADMIN"],
+  "appointment.write": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
 
   // Analytics & exports
   "analytics.read": ["SUPER_ADMIN", "ADMIN", "SALES", "VIEW_ONLY"],
@@ -62,12 +62,23 @@ export const PERMISSIONS = {
   "user.delete": ["SUPER_ADMIN"],
   "settings.write": ["SUPER_ADMIN", "ADMIN"],
   "automation.read": ["SUPER_ADMIN", "ADMIN", "SALES", "VIEW_ONLY"],
-  "intervention.read": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
-  "intervention.write": ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
+  "intervention.read": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "intervention.write": ["SECRETARY", "SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR"],
   "intervention.delete": ["SUPER_ADMIN", "ADMIN"],
   "intervention.self": ["FIELD", "OPERATOR", "SUPER_ADMIN", "ADMIN"],
   "team.manage": ["SUPER_ADMIN", "ADMIN"],
   "audit.read": ["SUPER_ADMIN", "ADMIN"],
+
+  // Conformité : drones, assurances, brevets, documents clients et chantiers
+  "compliance.read": ["SUPER_ADMIN", "ADMIN", "SECRETARY", "SALES", "OPERATOR", "VIEW_ONLY"],
+  "compliance.manage": ["SUPER_ADMIN", "ADMIN", "SECRETARY"],
+  // Comptes de l'espace client, créés depuis la fiche du client
+  "client.invite": ["SUPER_ADMIN", "ADMIN", "SECRETARY", "SALES"],
+  // Bureau du secrétariat
+  "desk.read": ["SUPER_ADMIN", "ADMIN", "SECRETARY"],
+  // Espaces dédiés
+  "space.pilot": ["FIELD"],
+  "space.client": ["CLIENT"],
 } as const satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -89,7 +100,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   SALES: "Commercial",
   OPERATOR: "Technicien (accès CRM)",
   VIEW_ONLY: "Lecture seule",
-  FIELD: "Équipe terrain",
+  FIELD: "Pilote / prestataire",
+  SECRETARY: "Secrétariat",
+  CLIENT: "Client",
 };
 
 export const ROLE_BADGE_CLASS: Record<Role, string> = {
@@ -99,6 +112,8 @@ export const ROLE_BADGE_CLASS: Record<Role, string> = {
   OPERATOR: "bg-sky-500/15 text-sky-700 ring-1 ring-sky-500/30",
   VIEW_ONLY: "bg-zinc-500/15 text-zinc-300 ring-1 ring-zinc-500/30",
   FIELD: "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30",
+  SECRETARY: "bg-fuchsia-500/15 text-fuchsia-700 ring-1 ring-fuchsia-500/30",
+  CLIENT: "bg-teal-500/15 text-teal-700 ring-1 ring-teal-500/30",
 };
 
 /** Rôles qui travaillent sur le terrain et peuvent recevoir des chantiers. */

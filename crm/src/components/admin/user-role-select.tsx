@@ -8,7 +8,7 @@ import {
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 
-const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "FIELD", "VIEW_ONLY"];
+const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "SECRETARY", "OPERATOR", "FIELD", "VIEW_ONLY"];
 
 export function UserRoleSelect({
   userId,
@@ -47,7 +47,7 @@ export function UserRoleSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {ROLES.map((r) => (
+        {(ROLES.includes(current) ? ROLES : [...ROLES, current]).map((r) => (
           <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
         ))}
       </SelectContent>

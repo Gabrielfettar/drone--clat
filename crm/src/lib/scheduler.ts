@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { runComplianceAlerts } from "@/lib/compliance";
 import { syncInboxes } from "@/lib/inbox";
 import { runSequences } from "@/lib/sequences";
 import { runWarmupTick } from "@/lib/warmup";
@@ -53,6 +54,7 @@ export async function runOutreachCycle() {
     await step("inboundEmails", () => ingestEmailLeads());
     await step("websiteLeads", () => ingestWebsiteLeads());
     await step("dealValues", () => revalueOpenDeals());
+    await step("compliance", () => runComplianceAlerts(now));
     await step("roofEstimates", () => estimatePendingRoofs());
     await step("driveArchive", () => archiveCallsToDrive());
     await step("linkedin", () => enrichLinkedInBatch());
