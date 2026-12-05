@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0A1F37"/>
+  <rect width="512" height="512" rx="112" fill="#0091EB"/>
   <svg x="66" y="48" width="380" height="425" viewBox="0 0 420 470">
-    <path d="M62 112 A180 180 0 0 1 358 112" fill="none" stroke="#0091EB" stroke-width="26" stroke-linecap="round"/>
+    <path d="M62 112 A180 180 0 0 1 358 112" fill="none" stroke="#0A1F37" stroke-width="26" stroke-linecap="round"/>
     <g stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" fill="none">
       <path d="M65 175 L155 148 L210 170 L265 148 L355 175" stroke-width="30"/>
       <path d="M50 153 H150 M270 153 H370" stroke-width="14"/>
       <path d="M30 448 L210 372 L390 448" stroke-width="32"/>
     </g>
     <rect x="160" y="138" width="100" height="70" rx="20" fill="#FFFFFF"/>
-    <g fill="#0091EB"><circle cx="50" cy="153" r="18"/><circle cx="370" cy="153" r="18"/></g>
-    <g stroke="#0091EB" stroke-width="14" stroke-linecap="round"><path d="M210 212 L140 318 M210 212 L176 330 M210 212 V336 M210 212 L244 330 M210 212 L280 318"/></g>
-    <g fill="#0091EB"><circle cx="133" cy="333" r="11"/><circle cx="171" cy="346" r="11"/><circle cx="210" cy="352" r="11"/><circle cx="249" cy="346" r="11"/><circle cx="287" cy="333" r="11"/></g>
+    <g fill="#0A1F37"><circle cx="50" cy="153" r="18"/><circle cx="370" cy="153" r="18"/></g>
+    <g stroke="#0A1F37" stroke-width="14" stroke-linecap="round"><path d="M210 212 L140 318 M210 212 L176 330 M210 212 V336 M210 212 L244 330 M210 212 L280 318"/></g>
+    <g fill="#0A1F37"><circle cx="133" cy="333" r="11"/><circle cx="171" cy="346" r="11"/><circle cx="210" cy="352" r="11"/><circle cx="249" cy="346" r="11"/><circle cx="287" cy="333" r="11"/></g>
   </svg>
 </svg>
