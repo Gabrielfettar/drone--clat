@@ -129,7 +129,7 @@ export async function POST(req: Request) {
   const toCreate = valid.filter((v) => !v.email || !dupEmails.has(v.email));
 
   const assignableUsers = await prisma.user.findMany({
-    where: { isActive: true },
+    where: { isActive: true, role: { notIn: ["CLIENT", "FIELD"] } },
     select: { id: true, name: true, email: true },
   });
   const dataToCreate = toCreate.map(({ assignedTo, ...lead }) => {

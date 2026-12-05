@@ -24,7 +24,7 @@ export function LoginForm() {
         toast.error("Invalid credentials", { description: "Please check your email and password." });
       } else {
         toast.success("Welcome back");
-        const dest = params.get("from") || "/dashboard";
+        const dest = params.get("from") || "/";
         router.replace(dest);
         router.refresh();
       }

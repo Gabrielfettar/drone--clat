@@ -19,7 +19,8 @@ export const metadata: Metadata = {
   title: "Drone Éclat • CRM",
   description:
     "Le CRM Drone Éclat : demandes de devis, prospects, devis et chantiers de nettoyage par drone.",
-  applicationName: "Drone Éclat CRM",
+  applicationName: "Drone Éclat",
+  appleWebApp: { capable: true, title: "Drone Éclat", statusBarStyle: "black-translucent" },
   metadataBase: new URL(process.env.NEXTAUTH_URL || "https://drone-eclat-production.up.railway.app"),
 };
 

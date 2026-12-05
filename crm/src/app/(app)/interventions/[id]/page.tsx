@@ -9,6 +9,11 @@ import { InterventionForm } from "@/components/interventions/intervention-form";
 import { INTERVENTION_STATUS_META } from "@/lib/constants";
 import { ReportReviewCard } from "@/components/interventions/report-review-card";
 import { reviewMessage, reviewSettings } from "@/lib/intervention-report";
+import { docsWhere, readinessOf } from "@/lib/compliance";
+import { kindsFor } from "@/lib/compliance-catalog";
+import { ReadinessCard } from "@/components/compliance/readiness-card";
+import { DocumentsCard } from "@/components/compliance/documents-card";
+import { DroneSelect } from "@/components/compliance/drone-select";
 import type { Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +36,11 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
   const where = [i.address, i.postalCode, i.city].filter(Boolean).join(" ");
   const { googleReviewUrl } = await reviewSettings();
   const done = ["DONE", "INVOICED", "PAID"].includes(i.status);
+  const [readiness, drones, docs] = await Promise.all([
+    readinessOf(i).catch(() => null),
+    prisma.drone.findMany({ where: { status: { not: "RETIRED" } }, orderBy: { name: "asc" }, select: { id: true, name: true, status: true } }).catch(() => []),
+    docsWhere({ interventionId: i.id }).catch(() => []),
+  ]);
   const missing = [!i.fieldReport?.trim() && "le compte rendu", !i.products?.trim() && "les produits", !i.afterPhotosUrl && "les photos après"].filter(Boolean) as string[];
 
   return (
@@ -54,6 +64,16 @@ export default async function InterventionPage({ params }: { params: Promise<{ i
           </CardContent>
         </Card>
         <div className="space-y-4">
+          {!done && i.status !== "CANCELED" && readiness && <ReadinessCard ready={readiness.ready} issues={readiness.issues} at={i.scheduledAt} />}
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Drone</CardTitle></CardHeader>
+            <CardContent className="space-y-1.5">
+              <DroneSelect interventionId={i.id} value={i.droneId} drones={drones} disabled={!can(role, "intervention.write")} />
+              {drones.length === 0 && <p className="text-xs text-muted-foreground">Ajoutez la flotte dans <Link href="/conformite/drones" className="underline">Conformité</Link>.</p>}
+            </CardContent>
+          </Card>
+          <DocumentsCard title="Documents du chantier" docs={docs} kinds={kindsFor("INTERVENTION")} target={{ interventionId: i.id }}
+            manage={can(role, "lead.update")} canUpload={can(role, "lead.update")} empty="Zone de vol, déclaration, analyse de risques, fiches produits…" />
           <ReportReviewCard id={i.id} done={done} canWrite={can(role, "intervention.write")} canSettings={can(role, "settings.write")}
             email={i.lead?.email ?? null} phone={i.lead?.phone ?? null} reviewUrl={googleReviewUrl}
             smsText={googleReviewUrl ? reviewMessage(i.lead, googleReviewUrl) : null}

@@ -23,6 +23,7 @@ export const interventionInput = z.object({
   leadId: z.string().max(64).nullable().optional(),
   dealId: z.string().max(64).nullable().optional(),
   pilotId: z.string().max(64).nullable().optional(),
+  droneId: z.string().max(64).nullable().optional(),
   crewIds: z.array(z.string().max(64)).max(12).optional(),
 }).strict();
 export type InterventionInput = z.infer<typeof interventionInput>;

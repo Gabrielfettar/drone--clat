@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { allowedPath, homeFor } from "@/lib/spaces";
 
-const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/email-open/",  "/api/sequences/run", "/api/sequences/warmup", "/api/dialer/webhook", "/api/inbound/", "/api/voice/twiml", "/api/voice/dial-done", "/devis/", "/api/public/quotes/", "/_next", "/favicon.ico"];
-
-const FIELD_PATHS = ["/mes-chantiers", "/process-intervention", "/api/my", "/logout"];
+const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/email-open/",  "/api/sequences/run", "/api/sequences/warmup", "/api/dialer/webhook", "/api/inbound/", "/api/voice/twiml", "/api/voice/dial-done", "/devis/", "/api/public/quotes/", "/_next", "/favicon.ico", "/manifest.webmanifest"];
 
 export default auth((req) => {
   const { nextUrl } = req;
@@ -17,11 +16,11 @@ export default auth((req) => {
     return NextResponse.redirect(url);
   }
 
-  // Équipes terrain / prestataires : uniquement leur espace « Mes chantiers »
+  // Pilotes / prestataires et clients : uniquement leur espace (voir src/lib/spaces.ts)
   const role = (req.auth.user as { role?: string } | undefined)?.role;
-  if (role === "FIELD" && !FIELD_PATHS.some((p) => nextUrl.pathname === p || nextUrl.pathname.startsWith(`${p}/`))) {
+  if (!allowedPath(role, nextUrl.pathname)) {
     if (nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
-    return NextResponse.redirect(new URL("/mes-chantiers", nextUrl.origin));
+    return NextResponse.redirect(new URL(homeFor(role), nextUrl.origin));
   }
 
   return NextResponse.next();

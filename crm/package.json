@@ -17,7 +17,7 @@
     "db:studio": "prisma studio",
     "test:outreach": "tsx --test src/lib/outreach.test.ts",
     "test:integrations": "tsx --test src/lib/integrations.test.ts",
-    "test": "tsx --test src/lib/integrations.test.ts src/lib/outreach.test.ts src/lib/dialer-link.test.ts src/lib/lead-access.test.ts src/lib/quote-math.test.ts src/lib/automation-rules.test.ts src/lib/meta-leads.test.ts src/lib/meta-report.test.ts src/lib/inbox-access.test.ts src/lib/field-process.test.ts src/lib/roof-cost.test.ts src/lib/site-requests.test.ts src/lib/lead-mail.test.ts src/lib/meeting-notes.test.ts"
+    "test": "tsx --test src/lib/integrations.test.ts src/lib/outreach.test.ts src/lib/dialer-link.test.ts src/lib/lead-access.test.ts src/lib/quote-math.test.ts src/lib/automation-rules.test.ts src/lib/meta-leads.test.ts src/lib/meta-report.test.ts src/lib/inbox-access.test.ts src/lib/field-process.test.ts src/lib/roof-cost.test.ts src/lib/site-requests.test.ts src/lib/lead-mail.test.ts src/lib/meeting-notes.test.ts src/lib/compliance-core.test.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.4",

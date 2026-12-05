@@ -6,7 +6,7 @@ import { can } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
 import type { Role } from "@prisma/client";
 
-const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "OPERATOR", "VIEW_ONLY", "FIELD"];
+const ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "SALES", "SECRETARY", "OPERATOR", "VIEW_ONLY", "FIELD"];
 
 type Ctx = { params: Promise<{ id: string }> };
 
